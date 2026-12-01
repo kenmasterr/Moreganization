@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Moreganization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#050204;--btn:#6D0000;--btn-hi:#8a0000;--save:#BC0000;--tab:#A81A1A;--text:#fff;--muted:#c4a4a6;
+ --line:#3d1a20;--field:#120709;--err:#ff9a9a;--ok:#9fd8a8;
+ --serif:"Cormorant Garamond",Georgia,serif;--sans:"Nunito Sans",system-ui,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%}
+body{margin:0;min-height:100%;color:var(--text);font-family:var(--sans);
+ padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);
+ background:radial-gradient(130% 90% at 50% 0%,#8a1424 0%,#4a0b15 34%,#1a0509 62%,var(--bg) 88%) var(--bg);
+ background-attachment:fixed;overflow-x:hidden}
+body.in-app{background:#000}
+body.in-app #stars,body.in-app #auth{display:none}
+[hidden]{display:none!important}
+#stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+.star{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#fff3e6;
+ box-shadow:0 0 calc(var(--s)*4) calc(var(--s)*1.2) rgba(255,205,170,.75);
+ opacity:.35;animation:tw var(--d) ease-in-out var(--l) infinite alternate}
+@keyframes tw{to{opacity:1;transform:scale(1.4)}}
+#auth{position:relative;z-index:1;min-height:100vh;display:flex;align-items:center;justify-content:center}
+main{width:100%;max-width:400px;padding:32px 22px}
+h1{font-family:var(--serif);font-weight:700;font-size:clamp(2.4rem,11vw,3.3rem);margin:0 0 6px;text-align:center;
+ line-height:1.05;text-shadow:0 0 30px rgba(255,60,80,.6)}
+.sub{margin:0 0 26px;text-align:center;color:#ecd2d3}
+.card{position:relative;background:rgba(10,4,6,.95);border:1px solid var(--line);border-radius:18px;padding:24px 20px}
+h2{font-family:var(--serif);font-size:1.5rem;margin:0 0 4px;font-weight:700}
+.hint{color:var(--muted);font-size:.9rem;margin:0 0 16px}
+label{display:block;font-size:.88rem;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;font:inherit;font-size:1rem;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:13px 14px}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid #ff5a5a;outline-offset:2px}
+.pw{position:relative}.pw input{padding-right:78px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font:inherit;font-size:.85rem;padding:8px 10px;cursor:pointer}
+.btn{width:100%;margin-top:20px;padding:14px;border:0;border-radius:10px;cursor:pointer;font:inherit;font-weight:600;font-size:1rem;color:#fff;background:var(--btn);transition:background .2s}
+.btn:hover{background:var(--btn-hi)}.btn:disabled{opacity:.6;cursor:wait}
+.btn.ghost{background:transparent;border:1px solid var(--line);margin-top:12px}
+.xbtn{position:absolute;top:10px;right:10px;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:1.7rem;line-height:1;cursor:pointer}
+.xbtn:hover{background:var(--btn)}
+.links{display:flex;justify-content:space-between;gap:12px;margin-top:18px;font-size:.92rem;flex-wrap:wrap}
+.links a{color:#fff;text-decoration:underline;text-decoration-color:#d23040;text-underline-offset:4px;cursor:pointer}
+.msg{min-height:1.3em;margin:14px 0 0;font-size:.9rem}.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.small{font-size:.8rem;color:var(--muted);margin-top:6px}
+/* AGENDA */
+#app{max-width:980px;margin:0 auto;padding:16px 12px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.top h2{font-size:1.9rem;margin:0}
+.save{display:flex;align-items:center;gap:10px}
+#status{font-size:.82rem;color:var(--muted)}
+.save .btn{width:auto;margin:0;padding:10px 20px;background:var(--save)}
+.save .btn:hover{background:#d40000}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.nav h3{margin:0;font-family:var(--serif);font-size:1.5rem}
+.nav button{width:44px;height:44px;border:0;border-radius:10px;background:var(--btn);color:#fff;font-size:1.3rem;cursor:pointer}
+.nav button:hover{background:var(--btn-hi)}
+.wk,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.wk div{text-align:center;color:var(--muted);font-size:.8rem;padding:6px 0}
+.cell{min-height:86px;padding:5px 4px;background:#0c0507;border:1px solid var(--line);border-radius:8px;color:#fff;
+ text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.cell.empty{background:none;border:0;cursor:default}
+.cell:not(.empty):hover{border-color:#a81a1a}
+.cell b{font-weight:800;font-size:.95rem;color:#fff}
+.cell.today{border-color:#ff4a4a;box-shadow:inset 0 0 0 1px #ff4a4a}
+.tab{display:block;background:var(--tab);color:#fff;font-size:.72rem;padding:2px 5px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{font-size:.7rem;color:var(--muted)}
+.out{margin-top:26px;text-align:center}.out a{color:var(--muted);cursor:pointer;text-decoration:underline}
+dialog{width:min(92vw,420px);background:#0a0406;color:#fff;border:1px solid var(--tab);border-radius:16px;padding:22px 18px}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+dialog h3{font-family:var(--serif);font-size:1.4rem;margin:0 36px 12px 0}
+#evlist{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:6px}
+#evlist li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--tab);border-radius:8px;padding:8px 10px;word-break:break-word}
+#evlist button{background:none;border:0;color:#fff;font-size:1.3rem;cursor:pointer;line-height:1}
+.empty-msg{color:var(--muted);font-size:.9rem}
+@media (max-width:520px){.cell{min-height:68px}.tab{font-size:.62rem;padding:1px 3px}}
+@media (prefers-reduced-motion:reduce){.star{animation:none;opacity:.8}}
+
+.bn{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#000;border-top:1px solid var(--line)}
+body:not(.in-app) .bn{display:none}
+.bn button{flex:1;padding:13px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+.bn button.on{background:var(--btn);color:#fff}
+#app{padding-bottom:100px}
+#alerts p{margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#2a0a0e;border:1px solid var(--tab);font-size:.92rem}
+.cell.mens{background:var(--tab);border-color:var(--tab)}
+.cell.pred{border:1px dashed #ff7a7a}
+.cell.fert{background:#14473a}
+.cell.mens.fert{background:var(--tab)}
+.cell.ovu{border:2px solid #f0c040}
+.dots{display:flex;gap:3px;margin-top:auto}
+.dt{width:7px;height:7px;border-radius:50%;background:#fff}.dt.y{background:#ff8fc0}.dt.d{background:#6ec3ff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 4px;font-size:.78rem;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.panel{margin-top:22px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#0a0406}
+.panel h3{font-family:var(--serif);margin:0 0 4px;font-size:1.4rem}
+.panel .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panel .chk{display:flex;align-items:center;gap:10px;margin:16px 0 0;color:#fff;font-size:1rem}
+.panel .chk input{width:20px;height:20px;padding:0}
+.panel .btn{margin-top:12px}
+.sub2{margin:12px 0 0;padding-top:4px;border-top:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 13px;border:1px solid var(--line);border-radius:20px;background:transparent;color:#fff;font:inherit;font-size:.9rem;cursor:pointer}
+.chip.on{background:var(--tab);border-color:var(--tab);font-weight:600}
+.lab{margin:16px 0 8px;color:var(--muted);font-size:.85rem}
+dialog .row2{display:flex;gap:8px;flex-direction:column}
+</style>
+</head>
+<body>
+<div id="stars" aria-hidden="true"></div>
+
+<div id="auth">
+<main>
+  <h1>Moreganization</h1>
+  <p class="sub">Entre com seu usuário e senha</p>
+  <div class="card">
+    <form class="view" id="v-login" novalidate>
+      <label for="l-user">Usuário</label>
+      <input id="l-user" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label for="l-pass">Senha</label>
+      <div class="pw"><input id="l-pass" type="password" autocomplete="current-password"><button type="button" data-toggle="l-pass">Mostrar</button></div>
+      <p class="msg" role="alert" id="l-msg"></p>
+      <button class="btn" type="submit">Entrar</button>
+      <div class="links"><a data-go="signup" tabindex="0" role="button">Criar nova conta</a><a data-go="forgot" tabindex="0" role="button">Esqueceu a senha?</a></div>
+    </form>
+    <form class="view" id="v-signup" novalidate hidden>
+      <button type="button" class="xbtn" data-go="login" aria-label="Fechar e voltar ao login">×</button>
+      <h2>Criar nova conta</h2>
+      <p class="hint">Escolha um usuário e uma senha de pelo menos 8 caracteres.</p>
+      <label for="s-user">Usuário</label>
+      <input id="s-user" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label for="s-pass">Senha</label>
+      <div class="pw"><input id="s-pass" type="password" autocomplete="new-password"><button type="button" data-toggle="s-pass">Mostrar</button></div>
+      <label for="s-pass2">Repita a senha</label>
+      <input id="s-pass2" type="password" autocomplete="new-password">
+      <p class="msg" role="alert" id="s-msg"></p>
+      <button class="btn" type="submit">Criar conta</button>
+    </form>
+    <form class="view" id="v-forgot" novalidate hidden>
+      <button type="button" class="xbtn" data-go="login" aria-label="Fechar e voltar ao login">×</button>
+      <h2>Recuperar senha</h2>
+      <p class="hint">Responda as duas perguntas para confirmar que é você.</p>
+      <label for="f-user">Usuário</label>
+      <input id="f-user" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label for="f-q1">Qual foi sua última alteração no aplicativo?</label>
+      <input id="f-q1" autocomplete="off">
+      <label for="f-q2">Qual o método contraceptivo que você usa?</label>
+      <select id="f-q2"></select>
+      <label for="f-new">Nova senha</label>
+      <div class="pw"><input id="f-new" type="password" autocomplete="new-password"><button type="button" data-toggle="f-new">Mostrar</button></div>
+      <p class="msg" role="alert" id="f-msg"></p>
+      <button class="btn" type="submit">Redefinir senha</button>
+    </form>
+  </div>
+</main>
+</div>
+
+<div id="app" hidden>
+  <div class="top"><h2 id="htitle">Agenda</h2><div class="save"><span id="status" role="status"></span><button class="btn" id="save">Salvar</button></div></div>
+  <div id="alerts" aria-live="polite"></div>
+  <section id="tab-agenda">
+    <div class="nav"><button id="prev" aria-label="Mês anterior">‹</button><h3 id="mname"></h3><button id="next" aria-label="Próximo mês">›</button></div>
+    <div class="wk"><div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div></div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <section id="tab-ciclo" hidden>
+    <div class="nav"><button id="kprev" aria-label="Mês anterior">‹</button><h3 id="kname"></h3><button id="knext" aria-label="Próximo mês">›</button></div>
+    <div class="wk"><div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div></div>
+    <div class="grid" id="kgrid"></div>
+    <div class="legend">
+      <span><i style="background:#A81A1A"></i>Menstruação</span>
+      <span><i style="border:1px dashed #ff7a7a"></i>Previsão</span>
+      <span><i style="background:#14473a"></i>Período fértil</span>
+      <span><i style="border:2px solid #f0c040"></i>Ovulação</span>
+      <span><i style="background:#fff;border-radius:50%"></i>Escape</span>
+      <span><i style="background:#ff8fc0;border-radius:50%"></i>Sintomas</span>
+      <span><i style="background:#6ec3ff;border-radius:50%"></i>Corrimento</span>
+    </div>
+    <p class="small" id="hormnote" hidden>Com anticoncepcional hormonal, a ovulação e o período fértil são apenas estimativas.</p>
+    <div class="panel" id="cset">
+      <h3>Seu ciclo</h3>
+      <p class="hint" id="avg"></p>
+      <div class="row">
+        <div><label for="c-len">Duração do ciclo (dias)</label><input id="c-len" type="number" min="15" max="90" inputmode="numeric"></div>
+        <div><label for="c-per">Dias de menstruação</label><input id="c-per" type="number" min="1" max="14" inputmode="numeric"></div>
+      </div>
+      <label class="chk"><input id="c-meno" type="checkbox">Estou na menopausa (sem previsões)</label>
+      <label for="c-method">Método contraceptivo</label>
+      <select id="c-method"></select>
+      <div id="g-pill" class="sub2" hidden>
+        <label for="c-pilltime">Horário de tomar a pílula</label>
+        <input id="c-pilltime" type="time">
+        <p class="hint" id="pill-st" style="margin-top:10px"></p>
+        <button class="btn" id="b-pill" type="button">Tomei hoje</button>
+      </div>
+      <div id="g-inj" class="sub2" hidden>
+        <label for="c-injdate">Data da dose (quando começou ou a última aplicada)</label>
+        <input id="c-injdate" type="date">
+        <p class="hint" id="inj-nx" style="margin-top:10px"></p>
+        <button class="btn" id="b-inj" type="button">Apliquei hoje</button>
+      </div>
+    </div>
+  </section>
+  <p class="out"><a id="logout" role="button" tabindex="0">Sair da conta</a></p>
+</div>
+
+<dialog id="dlg">
+  <button type="button" class="xbtn" id="dclose" aria-label="Fechar">×</button>
+  <h3 id="dtitle"></h3>
+  <ul id="evlist"></ul>
+  <form id="addform" novalidate>
+    <label for="ev-title">Novo compromisso</label>
+    <input id="ev-title" maxlength="200" autocomplete="off">
+    <button class="btn" type="submit">Adicionar compromisso</button>
+  </form>
+</dialog>
+
+<dialog id="cdlg">
+  <button type="button" class="xbtn" id="cclose" aria-label="Fechar">×</button>
+  <h3 id="ctitle"></h3>
+  <div id="cbody"></div>
+</dialog>
+<dialog id="rdlg">
+  <h3>Remover menstruação</h3>
+  <p id="rtxt"></p>
+  <div class="row2">
+    <button class="btn" id="r-all" style="margin-top:6px">Remover todos os dias</button>
+    <button class="btn ghost" id="r-one" style="margin-top:0">Só este dia</button>
+    <button class="btn ghost" id="r-no" style="margin-top:0">Cancelar</button>
+  </div>
+</dialog>
+<nav class="bn" aria-label="Abas"><button data-t="agenda" class="on">Agenda</button><button data-t="ciclo">Ciclo</button></nav>
+
+<script>
+/* ===== CONFIGURAÇÃO: cole os dados do seu projeto Supabase (Project Settings > API) ===== */
+var SUPABASE_URL='COLE_AQUI_A_URL_DO_PROJETO';
+var SUPABASE_KEY='COLE_AQUI_A_ANON_KEY';
+/* A anon key é pública por design; a proteção vem do RLS no banco. NUNCA coloque a service_role aqui. */
+
+var $=function(id){return document.getElementById(id)};
+var sb=(window.supabase&&!/COLE_AQUI/.test(SUPABASE_URL))?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+var NOSB='Supabase ainda não configurado. Preencha a URL e a chave no topo do script.';
+
+/* estrelas */
+(function(){var b=$('stars');for(var i=0;i<90;i++){var s=document.createElement('i');s.className='star';
+ s.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;--s:'+(1+Math.random()*(i%9?2:4)).toFixed(1)+'px;--d:'+(1.5+Math.random()*3.5).toFixed(1)+'s;--l:-'+(Math.random()*6).toFixed(1)+'s';b.appendChild(s)}})();
+
+var OPTIONS=['Não uso','Pílula','Injeção de 1 em 1 mês','Injeção de 3 em 3 meses','DIU de cobre','DIU hormonal','Implante','Anel vaginal','Adesivo','Preservativo','Laqueadura','Outro'];
+['f-q2','c-method'].forEach(function(id){$(id).innerHTML=(id==='f-q2'?'<option value="" disabled selected>Selecione</option>':'')+OPTIONS.map(function(o){return '<option>'+o+'</option>'}).join('')});
+
+function go(n){document.querySelectorAll('.view').forEach(function(v){v.hidden=v.id!=='v-'+n});document.querySelectorAll('.msg').forEach(function(m){m.textContent='';m.className='msg'})}
+document.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+ var t=e.target.closest('[data-toggle]');if(t){var i=$(t.dataset.toggle),s=i.type==='password';i.type=s?'text':'password';t.textContent=s?'Ocultar':'Mostrar'}});
+document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches('a[role=button]')){e.preventDefault();e.target.click()}});
+function say(id,t,ok){var m=$(id);m.textContent=t;m.className='msg '+(ok?'ok':'err')}
+function busy(f,on){f.querySelector('[type=submit]').disabled=on}
+
+/* usuário -> e-mail interno (hash), permite usuário de qualquer tamanho/caractere */
+async function toEmail(u){var d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u.trim().toLowerCase()));
+ return Array.from(new Uint8Array(d)).map(function(b){return b.toString(16).padStart(2,'0')}).join('').slice(0,48)+'@moreganization.app'}
+
+$('v-login').addEventListener('submit',async function(e){e.preventDefault();var f=e.currentTarget,u=$('l-user').value.trim(),p=$('l-pass').value;
+ if(!u||!p)return say('l-msg','Preencha usuário e senha.');if(!sb)return say('l-msg',NOSB);
+ busy(f,true);var r=await sb.auth.signInWithPassword({email:await toEmail(u),password:p});busy(f,false);
+ if(r.error)return say('l-msg','Usuário ou senha incorretos.');$('l-pass').value='';showApp()});
+
+$('v-signup').addEventListener('submit',async function(e){e.preventDefault();var f=e.currentTarget,u=$('s-user').value.trim(),p=$('s-pass').value;
+ if(!u)return say('s-msg','Escolha um usuário.');if(p.length<8)return say('s-msg','A senha precisa ter no mínimo 8 caracteres.');
+ if(p!==$('s-pass2').value)return say('s-msg','As senhas não são iguais.');
+ if(!sb)return say('s-msg',NOSB);busy(f,true);
+ var r=await sb.auth.signUp({email:await toEmail(u),password:p});
+ if(r.error){busy(f,false);console.error(r.error);return say('s-msg',/registered|exists/i.test(r.error.message)?'Esse usuário já existe.':'Não foi possível criar a conta: '+r.error.message)}
+ if(!r.data.session){busy(f,false);return say('s-msg','O Supabase está exigindo confirmação por e-mail. Desative "Confirm email" em Authentication > Providers > Email.')}
+ var q=await sb.rpc('create_profile',{p_username:u});busy(f,false);
+ if(q.error){console.error(q.error);await sb.auth.signOut();return say('s-msg','Não foi possível concluir o cadastro: '+q.error.message)}
+ $('s-pass').value='';$('s-pass2').value='';showApp()});
+
+$('v-forgot').addEventListener('submit',async function(e){e.preventDefault();var f=e.currentTarget,u=$('f-user').value.trim(),a1=$('f-q1').value.trim(),a2=$('f-q2').value,np=$('f-new').value;
+ if(!u||!a1||!a2)return say('f-msg','Preencha o usuário e responda as duas perguntas.');if(np.length<8)return say('f-msg','A nova senha precisa ter no mínimo 8 caracteres.');
+ if(!sb)return say('f-msg',NOSB);busy(f,true);
+ try{var r=await fetch(SUPABASE_URL+'/functions/v1/recover-password',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({username:u,a1:a1,a2:a2,newPassword:np})});
+  var j=await r.json();busy(f,false);
+  if(r.ok){say('f-msg','Senha redefinida! Volte e entre com a nova senha.',true);$('f-q1').value='';$('f-new').value=''}else say('f-msg',j.error||'Não foi possível confirmar seus dados.')}
+ catch(x){busy(f,false);say('f-msg','Sem conexão. Tente novamente.')}});
+
+/* ===== AGENDA ===== */
+var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+var now=new Date(),cy=now.getFullYear(),cm=now.getMonth(),sel=null,events=[],changed={},removed=[],lastChange='',timer=null;
+function iso(y,m,d){return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+function esc(s){return s.replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function status(t){$('status').textContent=t}
+
+function render(){$('mname').textContent=MESES[cm]+' '+cy;
+ var first=new Date(cy,cm,1).getDay(),n=new Date(cy,cm+1,0).getDate(),today=iso(now.getFullYear(),now.getMonth(),now.getDate()),h='',i,d;
+ for(i=0;i<first;i++)h+='<div class="cell empty"></div>';
+ for(d=1;d<=n;d++){var k=iso(cy,cm,d),ev=events.filter(function(e){return e.date===k});
+  h+='<button class="cell'+(k===today?' today':'')+'" data-d="'+k+'" aria-label="Dia '+d+'"><b>'+d+'</b>'+ev.slice(0,2).map(function(e){return '<span class="tab">'+esc(e.title)+'</span>'}).join('')+(ev.length>2?'<span class="more">+'+(ev.length-2)+' mais</span>':'')+'</button>'}
+ $('grid').innerHTML=h}
+
+function renderDay(){var p=sel.split('-');$('dtitle').textContent=+p[2]+' de '+MESES[p[1]-1]+' de '+p[0];
+ var ul=$('evlist');ul.innerHTML='';var ev=events.filter(function(e){return e.date===sel});
+ if(!ev.length){var li=document.createElement('li');li.className='empty-msg';li.style.background='none';li.style.padding='0';li.textContent='Nenhum compromisso neste dia.';ul.appendChild(li)}
+ ev.forEach(function(e){var li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');
+  s.textContent=e.title;b.textContent='×';b.setAttribute('aria-label','Remover compromisso');
+  b.onclick=function(){events=events.filter(function(x){return x.id!==e.id});delete changed[e.id];removed.push(e.id);lastChange='removeu um compromisso';render();renderDay();schedule()};
+  li.appendChild(s);li.appendChild(b);ul.appendChild(li)})}
+
+$('grid').addEventListener('click',function(e){var c=e.target.closest('[data-d]');if(!c)return;sel=c.dataset.d;renderDay();$('ev-title').value='';$('dlg').showModal();$('ev-title').focus()});
+$('dclose').onclick=function(){$('dlg').close()};
+$('addform').addEventListener('submit',function(e){e.preventDefault();var t=$('ev-title').value.trim();if(!t)return;
+ var ev={id:crypto.randomUUID(),date:sel,title:t};events.push(ev);changed[ev.id]=1;lastChange='adicionou compromisso '+t;
+ $('ev-title').value='';render();renderDay();schedule()});
+$('prev').onclick=function(){cm--;if(cm<0){cm=11;cy--}render()};
+$('next').onclick=function(){cm++;if(cm>11){cm=0;cy++}render()};
+
+function schedule(){status('Alterações não salvas');clearTimeout(timer);timer=setTimeout(save,1500)} /* salva sozinho após 1,5 s */
+async function saveAgenda(){if(!sb)return;
+ var up=events.filter(function(e){return changed[e.id]}),del=removed.slice();
+ if(!up.length&&!del.length&&!lastChange){status('Tudo salvo');return}
+ status('Salvando…');
+ try{if(del.length){var a=await sb.from('events').delete().in('id',del);if(a.error)throw a.error}
+  if(up.length){var b=await sb.from('events').upsert(up.map(function(e){return{id:e.id,date:e.date,title:e.title}}));if(b.error)throw b.error}
+  if(lastChange)await sb.rpc('touch_action',{p_text:lastChange});
+  removed=removed.filter(function(x){return del.indexOf(x)<0});up.forEach(function(e){delete changed[e.id]});lastChange='';status('Tudo salvo')}
+ catch(x){status('Erro ao salvar. Tente de novo.');saveErr=true}}
+$('save').onclick=save;
+document.addEventListener('visibilitychange',function(){if(document.hidden)save()});
+
+/* ===== CICLO ===== */
+var uid=null,cdays={},cchg={},cset=null,csetChg=false,saveErr=false,ky=now.getFullYear(),km=now.getMonth(),csel=null,pend=[];
+var SINT=['Cólica','Dor de cabeça','Inchaço','Cansaço','Humor baixo','Irritação','Acne','Seios sensíveis'];
+var FLUXO=[['leve','Leve'],['medio','Médio'],['intenso','Intenso']];
+var CORR=['Nenhum','Seco','Cremoso','Aquoso','Clara de ovo','Espesso'];
+var HORM=['Pílula','Injeção de 1 em 1 mês','Injeção de 3 em 3 meses','DIU hormonal','Implante','Anel vaginal','Adesivo'];
+function defSet(){return{cycle_len:28,period_len:5,menopause:false,method:'Não uso',pill_time:'08:00',pill_last:null,inj_last:null}}
+cset=defSet();
+function addDays(k,n){var p=k.split('-'),d=new Date(+p[0],p[1]-1,+p[2]+n);return iso(d.getFullYear(),d.getMonth(),d.getDate())}
+function today(){var d=new Date();return iso(d.getFullYear(),d.getMonth(),d.getDate())}
+function fmt(k){var p=k.split('-');return p[2]+'/'+p[1]}
+function diffDays(a,b){return Math.round((new Date(b)-new Date(a))/864e5)}
+function dayOf(k){return cdays[k]||(cdays[k]={date:k,period:false,flow:null,symptoms:[],discharge:null,spotting:false})}
+function isEmpty(o){return !o.period&&!o.spotting&&!o.symptoms.length&&!o.discharge&&!o.flow}
+function isP(k){return !!(cdays[k]&&cdays[k].period)}
+function block(k){var a=[k],d=addDays(k,-1);while(isP(d)){a.push(d);d=addDays(d,-1)}d=addDays(k,1);while(isP(d)){a.push(d);d=addDays(d,1)}return a}
+function starts(){return Object.keys(cdays).filter(function(k){return cdays[k].period&&!isP(addDays(k,-1))}).sort()}
+function predict(){var m={},s=starts();if(!s.length||cset.menopause)return m;
+ var L=s[s.length-1],C=cset.cycle_len,P=cset.period_len,lim=addDays(today(),2*C);
+ for(var i=0;i<40;i++){var st=addDays(L,i*C),j;if(st>lim)break;
+  if(i>0)for(j=0;j<P;j++)(m[addDays(st,j)]=m[addDays(st,j)]||{}).pred=1;
+  var ov=addDays(st,C-14);for(j=-5;j<=1;j++)(m[addDays(ov,j)]=m[addDays(ov,j)]||{}).fert=1;(m[ov]=m[ov]||{}).ov=1}
+ return m}
+function nextInj(){var p=cset.inj_last.split('-'),n=cset.method.indexOf('1 em 1')>0?1:3,d=new Date(+p[0],p[1]-1+n,1),last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return iso(d.getFullYear(),d.getMonth(),Math.min(+p[2],last))}
+
+function renderC(){$('kname').textContent=MESES[km]+' '+ky;
+ var pm=predict(),first=new Date(ky,km,1).getDay(),n=new Date(ky,km+1,0).getDate(),t=today(),h='',i,d;
+ for(i=0;i<first;i++)h+='<div class="cell empty"></div>';
+ for(d=1;d<=n;d++){var k=iso(ky,km,d),c=cdays[k],p=pm[k]||{},dots='';
+  if(c){if(c.spotting)dots+='<i class="dt"></i>';if(c.symptoms.length)dots+='<i class="dt y"></i>';if(c.discharge&&c.discharge!=='Nenhum')dots+='<i class="dt d"></i>'}
+  h+='<button class="cell'+(k===t?' today':'')+(c&&c.period?' mens':'')+(p.pred&&!(c&&c.period)?' pred':'')+(p.fert?' fert':'')+(p.ov?' ovu':'')+'" data-k="'+k+'" aria-label="Dia '+d+'"><b>'+d+'</b><span class="dots">'+dots+'</span></button>'}
+ $('kgrid').innerHTML=h;$('hormnote').hidden=HORM.indexOf(cset.method)<0||cset.menopause}
+
+function chip(a,v,label,on){return '<button type="button" class="chip'+(on?' on':'')+'" data-a="'+a+'"'+(v?' data-v="'+v+'"':'')+' aria-pressed="'+!!on+'">'+label+'</button>'}
+function renderCDay(){var k=csel,c=cdays[k]||{period:false,flow:null,symptoms:[],discharge:null,spotting:false},p=k.split('-');
+ $('ctitle').textContent=+p[2]+' de '+MESES[p[1]-1]+' de '+p[0];
+ var h='<div class="chips">'+chip('period','','Menstruação',c.period)+chip('spot','','Escape',c.spotting)+'</div><p class="small">Escape é sangramento fora da menstruação (menopausa ou uso de anticoncepcional).</p>';
+ if(c.period)h+='<p class="lab">Fluxo</p><div class="chips">'+FLUXO.map(function(f){return chip('flow',f[0],f[1],c.flow===f[0])}).join('')+'</div>';
+ h+='<p class="lab">Sintomas</p><div class="chips">'+SINT.map(function(x){return chip('sym',x,x,c.symptoms.indexOf(x)>=0)}).join('')+'</div>';
+ h+='<p class="lab">Corrimento</p><div class="chips">'+CORR.map(function(x){return chip('dis',x,x,c.discharge===x)}).join('')+'</div>';
+ $('cbody').innerHTML=h}
+function afterC(k){if(cdays[k]&&isEmpty(cdays[k]))delete cdays[k];cchg[k]=1;lastChange='atualizou o ciclo';renderC();renderCDay();syncPanel();schedule()}
+$('kgrid').addEventListener('click',function(e){var c=e.target.closest('[data-k]');if(!c)return;csel=c.dataset.k;renderCDay();$('cdlg').showModal()});
+$('cclose').onclick=function(){$('cdlg').close()};
+$('cbody').addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,v=b.dataset.v,c=dayOf(csel);
+ if(a==='period'){if(c.period){var o=block(csel).filter(function(x){return x!==csel});
+   if(o.length){pend=o;$('rtxt').textContent='Você está removendo um dia de menstruação. Quer remover também os outros '+o.length+(o.length>1?' dias':' dia')+' desta menstruação?';$('rdlg').showModal();return}
+   c.period=false;c.flow=null}else c.period=true}
+ else if(a==='spot')c.spotting=!c.spotting;
+ else if(a==='flow')c.flow=c.flow===v?null:v;
+ else if(a==='sym'){var i=c.symptoms.indexOf(v);i>=0?c.symptoms.splice(i,1):c.symptoms.push(v)}
+ else if(a==='dis')c.discharge=c.discharge===v?null:v;
+ afterC(csel)});
+function unperiod(k){var c=cdays[k];if(!c)return;c.period=false;c.flow=null;if(isEmpty(c))delete cdays[k];cchg[k]=1}
+$('r-all').onclick=function(){pend.forEach(unperiod);unperiod(csel);$('rdlg').close();afterC(csel)};
+$('r-one').onclick=function(){unperiod(csel);$('rdlg').close();afterC(csel)};
+$('r-no').onclick=function(){$('rdlg').close()};
+$('kprev').onclick=function(){km--;if(km<0){km=11;ky--}renderC()};
+$('knext').onclick=function(){km++;if(km>11){km=0;ky++}renderC()};
+
+function alerts(){var a=[],m=cset.method,t=today();
+ if(m==='Pílula'&&cset.pill_last!==t)a.push('Hoje: tome sua pílula às '+cset.pill_time+'.');
+ if(m.indexOf('Injeção')===0&&cset.inj_last){var nx=nextInj(),df=diffDays(t,nx);
+  if(df<0)a.push('Injeção atrasada: a dose era para '+fmt(nx)+'.');
+  else if(df<=7)a.push(df===0?'Hoje é o dia da sua injeção.':'Sua próxima injeção é em '+df+(df>1?' dias':' dia')+' ('+fmt(nx)+').')}
+ $('alerts').innerHTML=a.map(function(x){return '<p>'+esc(x)+'</p>'}).join('')}
+function syncPanel(){var m=cset.method,pill=m==='Pílula',inj=m.indexOf('Injeção')===0,s=starts(),iv=[],i;
+ $('c-len').value=cset.cycle_len;$('c-per').value=cset.period_len;$('c-meno').checked=cset.menopause;$('c-method').value=m;
+ $('g-pill').hidden=!pill;$('g-inj').hidden=!inj;
+ if(pill){$('c-pilltime').value=cset.pill_time;$('pill-st').textContent=cset.pill_last===today()?'Pílula de hoje: tomada ✓':'Pílula de hoje: ainda não tomada'}
+ if(inj){$('c-injdate').value=cset.inj_last||'';$('inj-nx').textContent=cset.inj_last?'Próxima dose: '+fmt(nextInj())+' (a cada '+(m.indexOf('1 em 1')>0?'1 mês':'3 meses')+'). Você será avisada aqui.':'Informe a data em que começou.'}
+ for(i=1;i<s.length;i++)iv.push(diffDays(s[i-1],s[i]));iv=iv.slice(-3);
+ $('avg').textContent=iv.length?'Média dos seus últimos ciclos: '+Math.round(iv.reduce(function(a,b){return a+b})/iv.length)+' dias.':'Registre ao menos duas menstruações para ver sua média.';
+ alerts()}
+$('cset').addEventListener('change',function(e){var t=e.target.id,v=e.target.value;
+ if(t==='c-len')cset.cycle_len=Math.min(90,Math.max(15,+v||28));
+ else if(t==='c-per')cset.period_len=Math.min(14,Math.max(1,+v||5));
+ else if(t==='c-meno')cset.menopause=e.target.checked;
+ else if(t==='c-method')cset.method=v;
+ else if(t==='c-pilltime')cset.pill_time=v||'08:00';
+ else if(t==='c-injdate')cset.inj_last=v||null;
+ else return;
+ csetChg=true;lastChange='atualizou as configurações do ciclo';syncPanel();renderC();schedule()});
+$('b-pill').onclick=function(){cset.pill_last=today();csetChg=true;lastChange='registrou a pílula';syncPanel();schedule()};
+$('b-inj').onclick=function(){cset.inj_last=today();csetChg=true;lastChange='registrou a injeção';syncPanel();schedule()};
+
+async function saveCycle(){var up=[],del=[];
+ Object.keys(cchg).forEach(function(k){var c=cdays[k];c?up.push({user_id:uid,date:k,period:c.period,flow:c.flow,symptoms:c.symptoms,discharge:c.discharge,spotting:c.spotting}):del.push(k)});
+ if(!up.length&&!del.length&&!csetChg)return;status('Salvando…');
+ try{if(del.length){var a=await sb.from('cycle_days').delete().in('date',del);if(a.error)throw a.error}
+  if(up.length){var b=await sb.from('cycle_days').upsert(up);if(b.error)throw b.error}
+  if(csetChg){var c=await sb.from('cycle_settings').upsert(Object.assign({},cset,{user_id:uid}));if(c.error)throw c.error;
+   var d=await sb.rpc('set_contra',{p_contra:cset.method});if(d.error)throw d.error}
+  cchg={};csetChg=false;if(!saveErr)status('Tudo salvo')}
+ catch(x){console.error(x);status('Erro ao salvar. Tente de novo.');saveErr=true}}
+async function save(){if(!sb||!uid)return;clearTimeout(timer);saveErr=false;await saveAgenda();await saveCycle()}
+
+function setTab(t){$('tab-agenda').hidden=t!=='agenda';$('tab-ciclo').hidden=t!=='ciclo';$('htitle').textContent=t==='agenda'?'Agenda':'Ciclo';
+ document.querySelectorAll('.bn button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t)})}
+document.querySelector('.bn').addEventListener('click',function(e){var b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t)});
+
+async function showApp(){document.body.classList.add('in-app');$('auth').hidden=true;$('app').hidden=false;status('Carregando…');
+ var ss=await sb.auth.getSession();uid=ss.data.session.user.id;
+ var r=await sb.from('events').select('id,date,title').order('created_at');events=r.error?[]:r.data;
+ var r2=await sb.from('cycle_days').select('date,period,flow,symptoms,discharge,spotting');cdays={};
+ (r2.data||[]).forEach(function(x){x.symptoms=x.symptoms||[];cdays[x.date]=x});
+ var r3=await sb.from('cycle_settings').select('*').maybeSingle();cset=Object.assign(defSet(),r3.data||{});
+ status(r.error||r2.error||r3.error?'Erro ao carregar':'Tudo salvo');setTab('agenda');render();renderC();syncPanel()}
+$('logout').onclick=async function(){await save();await sb.auth.signOut();events=[];cdays={};cset=defSet();document.body.classList.remove('in-app');$('app').hidden=true;$('auth').hidden=false;go('login')};
+if(sb)sb.auth.getSession().then(function(r){if(r.data.session)showApp()});
+go('login');
+</script>
+</body>
+</html>
