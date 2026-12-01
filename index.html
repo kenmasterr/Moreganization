@@ -142,6 +142,12 @@ dialog .row2{display:flex;gap:8px;flex-direction:column}
 .grow{display:flex;gap:10px;align-items:flex-end}.gf{flex:1;min-width:0}
 .gadd{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:var(--btn);color:#fff;font-size:1.9rem;line-height:1;cursor:pointer}.gadd:hover{background:var(--btn-hi)}
 #ghist{max-height:88vh;overflow:auto}
+
+#tab-gastos .gsum>div,#tab-gastos .gcard,#tab-gastos .gbox{border:0;background:none;border-radius:0}
+#tab-gastos .gsum>div{padding:6px 2px}#tab-gastos .gcard{padding:0}#tab-gastos .gbox{padding:0}
+#tab-gastos .gsum small{display:block}
+.gc{display:flex;align-items:center;gap:8px;padding:4px 0;border:0;font-size:.9rem}.gc i{flex:none;width:14px;height:14px;border-radius:3px;display:inline-block}.gc span{flex:1;min-width:0}.gc b{font-weight:600}
+.glist li{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:10px 2px}
 </style>
 </head>
 <body>
@@ -582,8 +588,10 @@ function donut(i,o){var C=2*Math.PI*42,t=i+o,pi=t?i/t:0,po=t?o/t:0,sv=i-o,tx=brl
  h='<circle cx="60" cy="60" r="42" fill="none" stroke="#2a1216" stroke-width="16"/>';
  if(t){h+='<circle cx="60" cy="60" r="42" fill="none" stroke="#3fae6a" stroke-width="16" stroke-dasharray="'+(pi*C)+' '+C+'" transform="rotate(-90 60 60)"/>';
   h+='<circle cx="60" cy="60" r="42" fill="none" stroke="#BC0000" stroke-width="16" stroke-dasharray="'+(po*C)+' '+C+'" stroke-dashoffset="'+(-pi*C)+'" transform="rotate(-90 60 60)"/>'}
- h+='<text x="60" y="54" text-anchor="middle" fill="#c4a4a6" font-size="7">Saldo</text><text x="60" y="68" text-anchor="middle" fill="'+(sv<0?'#ff8a8a':'#fff')+'" font-size="'+fs+'" font-weight="800">'+tx+'</text>';
+ h+='<text x="60" y="54" text-anchor="middle" fill="#c4a4a6" font-size="7">Saldo</text><text x="60" y="68" text-anchor="middle" fill="'+(sv<0?'#ff5a5a':'#fff')+'" font-size="'+fs+'" font-weight="800">'+tx+'</text>';
  $('donut').innerHTML=h}
+var CATCOL={'Alimentação':'#e8833a','Compras':'#3fa7d6','Contas':'#9a78e6','Lazer':'#e85d9e','Outros':'#9aa0a6','Saúde':'#3fbf8f','Transporte':'#e6c445'};
+function catColor(k){return CATCOL[k]||'#6b6b6b'}
 function fillCats(){var l=gkind==='out'?OUT_CATS:IN_CATS;$('g-cat').innerHTML='<option value="" selected>Selecione</option>'+l.map(function(c){return '<option>'+c+'</option>'}).join('')}
 function gUI(){var c=$('g-cat').value,items=CATS[c],txt=CTXT[c];
  $('g-itemw').hidden=!(items||txt);$('g-item').hidden=!items;$('g-txt').hidden=!txt;$('g-iteml').textContent=items?(CLBL[c]||'Item'):(txt||'Item');
@@ -599,9 +607,10 @@ function renderG(){$('gname').textContent=MESES[gm]+' '+gy;var pre=gy+'-'+String
  list=gtx.filter(function(x){return x.date.slice(0,7)===pre}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
  list.forEach(function(x){var c=canon(x.cat);if(c==='A receber')pr+=x.amount;else if(c==='A pagar')pp+=x.amount;else if(x.kind==='in')i+=x.amount;else{o+=x.amount;var n=c||'Sem categoria';by[n]=(by[n]||0)+x.amount}});
  var t=i+o,sv=i-o;donut(i,o);
- $('gsum').innerHTML='<div><span>Entradas</span><b style="color:#6fd49a">'+brl(i)+'</b><small>'+pct(t?i/t*100:0)+'</small></div><div><span>Saídas</span><b style="color:#ff8a8a">'+brl(o)+'</b><small>'+pct(t?o/t*100:0)+'</small></div><div><span>Saldo</span><b style="color:'+(sv<0?'#ff8a8a':'#6fd49a')+'">'+brl(sv)+'</b><small>'+(i>0?pct(sv/i*100)+' das entradas':'—')+'</small></div>'+((pr||pp)?'<div class="gpend">Pendentes (fora do saldo) — A receber: <b>'+brl(pr)+'</b> · A pagar: <b>'+brl(pp)+'</b></div>':'');
+ var GR='#6fd49a',RD='#ff5a5a',WH='#fff';
+ $('gsum').innerHTML='<div><span>Entradas</span><b style="color:'+(i>0?GR:WH)+'">'+brl(i)+'</b><small>'+pct(t?i/t*100:0)+'</small></div><div><span>Saídas</span><b style="color:'+(o>0?GR:WH)+'">'+brl(o)+'</b><small>'+pct(t?o/t*100:0)+'</small></div><div><span>Saldo</span><b style="color:'+(sv<0?RD:WH)+'">'+brl(sv)+'</b><small>'+(i>0?pct(sv/i*100)+' das entradas':'—')+'</small></div>'+((pr||pp)?'<div class="gpend">Pendentes (fora do saldo) — A receber: <b>'+brl(pr)+'</b> · A pagar: <b>'+brl(pp)+'</b></div>':'');
  var ks=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
- $('gcats').innerHTML='<h4>Categorias</h4>'+(ks.length?ks.map(function(k){return '<div class="gc"><span>'+esc(k)+'</span><b>'+brl(by[k])+'</b><small>'+pct(by[k]/o*100)+'</small></div>'}).join(''):'<p class="small">Nenhuma saída neste mês.</p>');
+ $('gcats').innerHTML=ks.length?ks.map(function(k){return '<div class="gc"><i style="background:'+catColor(k)+'"></i><span>'+esc(k)+'</span><b>'+brl(by[k])+'</b></div>'}).join(''):'<p class="small">Nenhuma saída neste mês.</p>';
  $('ghtitle').textContent='Histórico — '+MESES[gm]+' '+gy;
  var ul=$('glist');ul.innerHTML='';
  if(!list.length){var e=document.createElement('li');e.style.color='var(--muted)';e.textContent='Nenhum lançamento neste mês.';ul.appendChild(e)}
