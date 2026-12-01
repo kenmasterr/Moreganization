@@ -86,7 +86,7 @@ dialog h3{font-family:var(--serif);font-size:1.4rem;margin:0 36px 12px 0}
 .hs{font-size:.85rem;line-height:1;color:#ff9fb8}
 .cell{position:relative}.dots{justify-content:center;align-items:center;width:100%;min-height:12px}
 .mk{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:2px;background:#e0b040}
-.mline{color:#e0b040;font-size:.9rem;margin:0 0 10px}
+.mline{color:#e0b040;font-size:.9rem;margin:0 0 10px}.dots{flex-wrap:wrap}
 .tab.lgb,#evlist li.lgb{background:#5a2d82}
 @media (max-width:520px){.cell{min-height:68px}.tab{font-size:.62rem;padding:1px 3px}}
 @media (prefers-reduced-motion:reduce){.star{animation:none;opacity:.8}}
@@ -342,7 +342,7 @@ function evsOf(k){return events.filter(function(e){return e.date===k}).sort(func
 function render(){$('mname').textContent=MESES[cm]+' '+cy;
  var first=new Date(cy,cm,1).getDay(),n=new Date(cy,cm+1,0).getDate(),tk=iso(now.getFullYear(),now.getMonth(),now.getDate()),h='',i,d,hol=holidays(cy);
  for(i=0;i<first;i++)h+='<div class="cell empty"></div>';
- for(d=1;d<=n;d++){var k=iso(cy,cm,d),items=(hol[k]||[]).map(function(x){return{c:x.t==='f'?'hol':x.t==='l'?'lgb':'com',s:x.n}}).concat(evsOf(k).map(function(e){return{c:'',s:(e.hora?e.hora+' ':'')+e.title}}));
+ for(d=1;d<=n;d++){var k=iso(cy,cm,d),items=(hol[k]||[]).map(function(x){return{c:x.t==='f'?'hol':x.t==='l'?'lgb':'com',s:x.n}}).concat(evsOf(k).map(function(e){return{c:'',s:e.title+(e.hora?' | '+e.hora:'')}}));
   h+='<button class="cell'+(k===tk?' today':'')+'" data-d="'+k+'" aria-label="Dia '+d+'"><b>'+d+'</b>'+items.slice(0,2).map(function(x){return '<span class="tab '+x.c+'">'+esc(x.s)+'</span>'}).join('')+(items.length>2?'<span class="more">+'+(items.length-2)+' mais</span>':'')+'</button>'}
  $('grid').innerHTML=h}
 
@@ -351,7 +351,7 @@ function renderDay(){var p=sel.split('-');$('dtitle').textContent=+p[2]+' de '+M
  hl.forEach(function(x){var li=document.createElement('li');li.className=x.t==='f'?'hol':x.t==='l'?'lgb':'com';li.textContent=(x.t==='f'?'Feriado: ':x.t==='l'?'Data LGBTQIA+: ':'Data comemorativa: ')+x.n;ul.appendChild(li)});
  if(!ev.length){var li=document.createElement('li');li.className='empty-msg';li.style.background='none';li.style.padding='0';li.textContent='Nenhum compromisso neste dia.';ul.appendChild(li)}
  ev.forEach(function(e){var li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');
-  s.textContent=(e.hora?e.hora+' · ':'')+e.title;b.textContent='×';b.setAttribute('aria-label','Remover compromisso');
+  s.textContent=e.title+(e.hora?' | '+e.hora:'');b.textContent='×';b.setAttribute('aria-label','Remover compromisso');
   b.onclick=function(){events=events.filter(function(x){return x.id!==e.id});delete changed[e.id];removed.push(e.id);lastChange='removeu um compromisso';render();renderDay();schedule()};
   li.appendChild(s);li.appendChild(b);ul.appendChild(li)})}
 
@@ -378,6 +378,9 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)save(
 
 /* ===== CICLO ===== */
 var uid=null,cdays={},cchg={},cset=null,csetChg=false,saveErr=false,ky=now.getFullYear(),km=now.getMonth(),csel=null,pend=[];
+var SYC=['#ff8fc0','#ffb347','#ffe066','#9be37a','#6ec3ff','#b79bff','#ff7a7a','#7fe0d0'];
+var STYPE=[['safica','Sáfica'],['aquileana','Aquileana'],['duarica','Duárica'],['hetero','Heterossexual']];
+var AVISO_PDS=''; /* escreva aqui o aviso que aparece junto da pílula do dia seguinte */
 var SINT=['Cólica','Dor de cabeça','Inchaço','Cansaço','Humor baixo','Irritação','Acne','Seios sensíveis'];
 var FLUXO=[['leve','Leve'],['medio','Médio'],['intenso','Intenso']];
 var CORR=['Nenhum','Seco','Cremoso','Aquoso','Clara de ovo','Espesso'];
@@ -388,7 +391,7 @@ function addDays(k,n){var p=k.split('-'),d=new Date(+p[0],p[1]-1,+p[2]+n);return
 function today(){var d=new Date();return iso(d.getFullYear(),d.getMonth(),d.getDate())}
 function fmt(k){var p=k.split('-');return p[2]+'/'+p[1]}
 function diffDays(a,b){return Math.round((new Date(b)-new Date(a))/864e5)}
-function dayOf(k){return cdays[k]||(cdays[k]={date:k,period:false,flow:null,symptoms:[],discharge:null,spotting:false,sex:false})}
+function dayOf(k){return cdays[k]||(cdays[k]={date:k,period:false,flow:null,symptoms:[],discharge:null,spotting:false,sex:false,stype:null,pds:false})}
 function isEmpty(o){return !o.sex&&!o.period&&!o.spotting&&!o.symptoms.length&&!o.discharge&&!o.flow}
 function isP(k){return !!(cdays[k]&&cdays[k].period)}
 function block(k){var a=[k],d=addDays(k,-1);while(isP(d)){a.push(d);d=addDays(d,-1)}d=addDays(k,1);while(isP(d)){a.push(d);d=addDays(d,1)}return a}
@@ -419,15 +422,18 @@ function renderC(){$('kname').textContent=MESES[km]+' '+ky;
  var pm=predict(),first=new Date(ky,km,1).getDay(),n=new Date(ky,km+1,0).getDate(),t=today(),h='',i,d;
  for(i=0;i<first;i++)h+='<div class="cell empty"></div>';
  for(d=1;d<=n;d++){var k=iso(ky,km,d),c=cdays[k],p=pm[k]||{},dots='';
-  if(c){if(c.spotting)dots+='<i class="dt"></i>';if(c.sex)dots+='<span class="hs">♡</span>';if(c.symptoms.length)dots+='<i class="dt y"></i>';if(c.discharge&&c.discharge!=='Nenhum')dots+='<i class="dt d"></i>'}
+  if(c){if(c.spotting)dots+='<i class="dt"></i>';if(c.sex)dots+='<span class="hs">♡</span>';c.symptoms.forEach(function(x){var q=SINT.indexOf(x);dots+='<i class="dt y" style="background:'+SYC[q<0?0:q]+'"></i>'});if(c.discharge&&c.discharge!=='Nenhum')dots+='<i class="dt d"></i>'}
   h+='<button class="cell'+(k===t?' today':'')+(c&&c.period?' mens':'')+(p.pred&&!(c&&c.period)?' pred':'')+(p.fert?' fert':'')+(p.ov?' ovu':'')+'" data-k="'+k+'" aria-label="Dia '+d+'"><b>'+d+'</b>'+(labelOn(k)?'<i class="mk"></i>':'')+'<span class="dots">'+dots+'</span></button>'}
  $('kgrid').innerHTML=h;$('hormnote').hidden=HORM.indexOf(cset.method)<0||cset.menopause}
 
 function chip(a,v,label,on){return '<button type="button" class="chip'+(on?' on':'')+'" data-a="'+a+'"'+(v?' data-v="'+v+'"':'')+' aria-pressed="'+!!on+'">'+label+'</button>'}
-function renderCDay(){var k=csel,c=cdays[k]||{period:false,flow:null,symptoms:[],discharge:null,spotting:false,sex:false},p=k.split('-');
+function renderCDay(){var k=csel,c=cdays[k]||{period:false,flow:null,symptoms:[],discharge:null,spotting:false,sex:false,stype:null,pds:false},p=k.split('-');
  $('ctitle').textContent=+p[2]+' de '+MESES[p[1]-1]+' de '+p[0];
- var h=(labelOn(k)?'<p class="mline">'+esc(labelOn(k))+'</p>':'')+'<div class="chips">'+chip('period','','Menstruação',c.period)+chip('spot','','Escape',c.spotting)+chip('sex','','♡ Relação sexual',c.sex)+'</div><p class="small">Escape é sangramento fora da menstruação (menopausa ou uso de anticoncepcional).</p>';
- if(c.period)h+='<p class="lab">Fluxo</p><div class="chips">'+FLUXO.map(function(f){return chip('flow',f[0],f[1],c.flow===f[0])}).join('')+'</div>';
+ var h=(labelOn(k)?'<p class="mline">'+esc(labelOn(k))+'</p>':'')+'<div class="chips">'+chip('period','','Menstruação',c.period)+'</div>';
+  if(c.period)h+='<p class="lab">Fluxo</p><div class="chips">'+FLUXO.map(function(f){return chip('flow',f[0],f[1],c.flow===f[0])}).join('')+'</div>';
+  h+='<p class="lab">Escape e relação sexual</p><div class="chips">'+chip('spot','','Escape',c.spotting)+chip('sex','','♡ Relação sexual',c.sex)+'</div><p class="small">Escape é sangramento fora da menstruação (menopausa ou uso de anticoncepcional).</p>';
+  if(c.sex){h+='<p class="lab">Que tipo de relação foi?</p><div class="chips">'+STYPE.map(function(x){return chip('stype',x[0],x[1],c.stype===x[0])}).join('')+'</div>';
+   if(c.stype==='duarica'||c.stype==='hetero')h+='<p class="lab">Pílula do dia seguinte</p><div class="chips">'+chip('pds','','Tomei a pílula do dia seguinte',c.pds)+'</div>'+(AVISO_PDS?'<p class="mline" style="margin-top:8px">'+esc(AVISO_PDS)+'</p>':'')}
  h+='<p class="lab">Sintomas</p><div class="chips">'+SINT.map(function(x){return chip('sym',x,x,c.symptoms.indexOf(x)>=0)}).join('')+'</div>';
  h+='<p class="lab">Corrimento</p><div class="chips">'+CORR.map(function(x){return chip('dis',x,x,c.discharge===x)}).join('')+'</div>';
  $('cbody').innerHTML=h}
@@ -439,7 +445,9 @@ $('cbody').addEventListener('click',function(e){var b=e.target.closest('[data-a]
    if(o.length){pend=o;$('rtxt').textContent='Você está removendo um dia de menstruação. Quer remover também os outros '+o.length+(o.length>1?' dias':' dia')+' desta menstruação?';$('rdlg').showModal();return}
    c.period=false;c.flow=null}else c.period=true}
  else if(a==='spot')c.spotting=!c.spotting;
- else if(a==='sex')c.sex=!c.sex;
+ else if(a==='sex'){c.sex=!c.sex;if(!c.sex){c.stype=null;c.pds=false}}
+  else if(a==='stype'){c.stype=c.stype===v?null:v;if(c.stype!=='duarica'&&c.stype!=='hetero')c.pds=false}
+  else if(a==='pds')c.pds=!c.pds;
  else if(a==='flow')c.flow=c.flow===v?null:v;
  else if(a==='sym'){var i=c.symptoms.indexOf(v);i>=0?c.symptoms.splice(i,1):c.symptoms.push(v)}
  else if(a==='dis')c.discharge=c.discharge===v?null:v;
@@ -482,7 +490,7 @@ $('b-pill').onclick=function(){cset.pill_last=today();csetChg=true;lastChange='r
 $('b-inj').onclick=function(){cset.inj_last=today();csetChg=true;lastChange='registrou a injeção';syncPanel();schedule()};
 
 async function saveCycle(){var up=[],del=[];
- Object.keys(cchg).forEach(function(k){var c=cdays[k];c?up.push({user_id:uid,date:k,period:c.period,flow:c.flow,symptoms:c.symptoms,discharge:c.discharge,spotting:c.spotting,sex:!!c.sex}):del.push(k)});
+ Object.keys(cchg).forEach(function(k){var c=cdays[k];c?up.push({user_id:uid,date:k,period:c.period,flow:c.flow,symptoms:c.symptoms,discharge:c.discharge,spotting:c.spotting,sex:!!c.sex,stype:c.stype||null,pds:!!c.pds}):del.push(k)});
  if(!up.length&&!del.length&&!csetChg)return;status('Salvando…');
  try{if(del.length){var a=await sb.from('cycle_days').delete().in('date',del);if(a.error)throw a.error}
   if(up.length){var b=await sb.from('cycle_days').upsert(up);if(b.error)throw b.error}
@@ -503,7 +511,7 @@ document.querySelector('.bn').addEventListener('click',function(e){var b=e.targe
 async function showApp(){document.body.classList.add('in-app');$('auth').hidden=true;$('app').hidden=false;status('Carregando…');
  var ss=await sb.auth.getSession();uid=ss.data.session.user.id;
  var r=await sb.from('events').select('id,date,title,hora').order('created_at');events=r.error?[]:r.data;
- var r2=await sb.from('cycle_days').select('date,period,flow,symptoms,discharge,spotting,sex');cdays={};
+ var r2=await sb.from('cycle_days').select('date,period,flow,symptoms,discharge,spotting,sex,stype,pds');cdays={};
  (r2.data||[]).forEach(function(x){x.symptoms=x.symptoms||[];cdays[x.date]=x});
  var r3=await sb.from('cycle_settings').select('*').maybeSingle();cset=Object.assign(defSet(),r3.data||{});
  status(r.error||r2.error||r3.error?'Erro ao carregar':'Tudo salvo');setTab('agenda');render();renderC();syncPanel()}
