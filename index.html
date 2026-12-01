@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>')</script>
 <style>
 :root{--bg:#050204;--btn:#6D0000;--btn-hi:#8a0000;--save:#BC0000;--tab:#A81A1A;--text:#fff;--muted:#c4a4a6;
  --line:#3d1a20;--field:#120709;--err:#ff9a9a;--ok:#9fd8a8;
@@ -238,13 +239,15 @@ dialog .row2{display:flex;gap:8px;flex-direction:column}
 
 <script>
 /* ===== CONFIGURAÇÃO: cole os dados do seu projeto Supabase (Project Settings > API) ===== */
-var SUPABASE_URL='https://klbtgqdrjjnpowhjitfj.supabase.co';
-var SUPABASE_KEY='sb_publishable_6ne5vfjapg-bDgjKJASbog_A1WoupIn';
+var SUPABASE_URL='COLE_AQUI_A_URL_DO_PROJETO';
+var SUPABASE_KEY='COLE_AQUI_A_ANON_KEY';
 /* A anon key é pública por design; a proteção vem do RLS no banco. NUNCA coloque a service_role aqui. */
 
 var $=function(id){return document.getElementById(id)};
-var sb=(window.supabase&&!/COLE_AQUI/.test(SUPABASE_URL))?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-var NOSB='Supabase ainda não configurado. Preencha a URL e a chave no topo do script.';
+var cfgOk=/^https:\/\//.test(SUPABASE_URL)&&SUPABASE_KEY.length>20&&!/COLE_AQUI/.test(SUPABASE_URL+SUPABASE_KEY);
+var sb=(cfgOk&&window.supabase)?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+var NOSB=!cfgOk?'A URL ou a chave do Supabase não foram reconhecidas. Confira as linhas SUPABASE_URL e SUPABASE_KEY no index.html (a URL começa com https://).':'Não consegui carregar a biblioteca do Supabase. Desative bloqueadores de anúncio/VPN, verifique a internet e recarregue com Ctrl+F5.';
+if(!sb)console.warn('Supabase não iniciado. Config ok:',cfgOk,'| biblioteca carregada:',!!window.supabase);
 
 /* estrelas */
 (function(){var b=$('stars');for(var i=0;i<90;i++){var s=document.createElement('i');s.className='star';
