@@ -47,7 +47,7 @@ input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid 
 .xbtn{position:absolute;top:10px;right:10px;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:1.7rem;line-height:1;cursor:pointer}
 .xbtn:hover{background:var(--btn)}
 .links{display:flex;justify-content:space-between;gap:12px;margin-top:18px;font-size:.92rem;flex-wrap:wrap}
-.links a{color:#fff;text-decoration:underline;text-decoration-color:#d23040;text-underline-offset:4px;cursor:pointer}
+.links a{color:#fff;text-decoration:none;cursor:pointer}.links a:hover{opacity:.8}
 .msg{min-height:1.3em;margin:14px 0 0;font-size:.9rem}.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
 .small{font-size:.8rem;color:var(--muted);margin-top:6px}
 /* AGENDA */
@@ -84,6 +84,10 @@ dialog h3{font-family:var(--serif);font-size:1.4rem;margin:0 36px 12px 0}
 .tab.hol,#evlist li.hol{background:#7a5a00}.tab.com,#evlist li.com{background:#2c4a7a}
 .lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--muted);margin:10px 0}.lg span{display:inline-flex;align-items:center;gap:5px}.lg i{width:12px;height:12px;border-radius:3px;display:inline-block}
 .hs{font-size:.85rem;line-height:1;color:#ff9fb8}
+.cell{position:relative}.dots{justify-content:center;align-items:center;width:100%;min-height:12px}
+.mk{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:2px;background:#e0b040}
+.mline{color:#e0b040;font-size:.9rem;margin:0 0 10px}
+.tab.lgb,#evlist li.lgb{background:#5a2d82}
 @media (max-width:520px){.cell{min-height:68px}.tab{font-size:.62rem;padding:1px 3px}}
 @media (prefers-reduced-motion:reduce){.star{animation:none;opacity:.8}}
 
@@ -173,7 +177,7 @@ dialog .row2{display:flex;gap:8px;flex-direction:column}
     <div class="nav"><button id="prev" aria-label="Mês anterior">‹</button><h3 id="mname"></h3><button id="next" aria-label="Próximo mês">›</button></div>
     <div class="wk"><div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div></div>
     <div class="grid" id="grid"></div>
-    <p class="lg"><span><i style="background:#A81A1A"></i>Compromisso</span><span><i style="background:#7a5a00"></i>Feriado</span><span><i style="background:#2c4a7a"></i>Data comemorativa</span></p>
+    <p class="lg"><span><i style="background:#A81A1A"></i>Compromisso</span><span><i style="background:#7a5a00"></i>Feriado</span><span><i style="background:#2c4a7a"></i>Data comemorativa</span><span><i style="background:#5a2d82"></i>Data LGBTQIA+</span></p>
   </section>
   <section id="tab-ciclo" hidden>
     <div class="nav"><button id="kprev" aria-label="Mês anterior">‹</button><h3 id="kname"></h3><button id="knext" aria-label="Próximo mês">›</button></div>
@@ -205,6 +209,11 @@ dialog .row2{display:flex;gap:8px;flex-direction:column}
         <input id="c-pilltime" type="time">
         <p class="hint" id="pill-st" style="margin-top:10px"></p>
         <button class="btn" id="b-pill" type="button">Tomei hoje</button>
+      </div>
+      <div id="g-met" class="sub2" hidden>
+        <label for="c-metdate">Data de início (quando colocou)</label>
+        <input id="c-metdate" type="date">
+        <p class="hint" id="met-nx" style="margin-top:10px"></p>
       </div>
       <div id="g-inj" class="sub2" hidden>
         <label for="c-injdate">Data da dose (quando começou ou a última aplicada)</label>
@@ -267,7 +276,7 @@ if(!sb)console.warn('Supabase não iniciado. Config ok:',cfgOk,'| biblioteca car
 var OPTIONS=['Não uso','Pílula','Injeção de 1 em 1 mês','Injeção de 3 em 3 meses','DIU de cobre','DIU hormonal','Implante','Anel vaginal','Adesivo','Preservativo','Laqueadura','Outro? Qual?'];
 var OUTRO='Outro? Qual?';
 function cap(v){v=(v||'').trim().slice(0,60);return v.charAt(0).toLocaleUpperCase('pt-BR')+v.slice(1)}
-function ensureOpt(m){var sl=$('c-method'),ok=false;Array.prototype.forEach.call(sl.options,function(o){if(o.value===m)ok=true});if(m&&!ok){var o=document.createElement('option');o.textContent=m;o.value=m;sl.appendChild(o)}}
+function ensureOpt(m){var sl=$('c-method'),ok=false,ou=null;Array.prototype.forEach.call(sl.options,function(o){if(o.value===m)ok=true;if(o.value===OUTRO)ou=o});if(m&&!ok){var o=document.createElement('option');o.textContent=m;o.value=m;sl.insertBefore(o,ou)}}
 ['f-q2','c-method'].forEach(function(id){$(id).innerHTML=(id==='f-q2'?'<option value="" disabled selected>Selecione</option>':'')+OPTIONS.map(function(o){return '<option>'+o+'</option>'}).join('')});
 
 $('f-q2').addEventListener('change',function(){$('f-other').hidden=this.value!==OUTRO});
@@ -300,11 +309,13 @@ $('v-signup').addEventListener('submit',async function(e){e.preventDefault();var
 
 $('v-forgot').addEventListener('submit',async function(e){e.preventDefault();var f=e.currentTarget,u=$('f-user').value.trim(),a1=$('f-q1').value.trim(),a2=$('f-q2').value===OUTRO?cap($('f-other').value):$('f-q2').value,np=$('f-new').value;
  if(!u||!a1||!a2)return say('f-msg','Preencha o usuário e responda as duas perguntas.');if(np.length<8)return say('f-msg','A nova senha precisa ter no mínimo 8 caracteres.');
- if(!sb)return say('f-msg',NOSB);busy(f,true);
- try{var r=await fetch(SUPABASE_URL+'/functions/v1/recover-password',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({username:u,a1:a1,a2:a2,newPassword:np})});
-  var j=await r.json();busy(f,false);
-  if(r.ok){say('f-msg','Senha redefinida! Volte e entre com a nova senha.',true);$('f-q1').value='';$('f-new').value=''}else say('f-msg',j.error||'Não foi possível confirmar seus dados.')}
- catch(x){busy(f,false);say('f-msg','Sem conexão. Tente novamente.')}});
+ if(!sb)return say('f-msg',NOSB);busy(f,true);  var r,j={};
+  try{r=await fetch(SUPABASE_URL+'/functions/v1/recover-password',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({username:u,a1:a1,a2:a2,newPassword:np})})}
+  catch(x){console.error(x);busy(f,false);return say('f-msg','Não consegui falar com o servidor de recuperação. A função "recover-password" foi publicada no Supabase (com a opção de verificar JWT desligada)?')}
+  try{j=await r.json()}catch(x){}
+  busy(f,false);
+  if(r.ok){say('f-msg','Senha redefinida! Feche esta tela e entre com a nova senha.',true);$('f-q1').value='';$('f-new').value=''}
+  else say('f-msg',j.error||j.message||'Erro '+r.status+' ao recuperar a senha.')});
 
 /* ===== AGENDA ===== */
 var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -324,19 +335,20 @@ function holidays(y){if(HC[y])return HC[y];var m={};
  var e=easter(y);off(e,-48,'Carnaval','f');off(e,-47,'Carnaval','f');off(e,-2,'Sexta-feira Santa','f');off(e,60,'Corpus Christi','f');off(e,0,'Páscoa','c');
  [[3,8,'Dia da Mulher'],[4,19,'Dia dos Povos Indígenas'],[6,12,'Dia dos Namorados'],[6,24,'São João'],[7,20,'Dia do Amigo'],[10,12,'Dia das Crianças'],[10,15,'Dia do Professor'],[10,31,'Halloween'],[12,24,'Véspera de Natal'],[12,31,'Véspera de Ano Novo']].forEach(function(x){put(x[0],x[1],x[2],'c')});
  put(5,nth(5,0,2),'Dia das Mães','c');put(8,nth(8,0,2),'Dia dos Pais','c');put(11,nth(11,4,4)+1,'Black Friday','c');
+ [[1,29,'Dia da Visibilidade Trans'],[3,31,'Visibilidade Trans (internacional)'],[4,6,'Dia Internacional da Assexualidade'],[4,26,'Visibilidade Lésbica (internacional)'],[5,17,'Dia contra a LGBTfobia'],[5,24,'Dia do Orgulho Pansexual'],[6,28,'Dia do Orgulho LGBTQIA+'],[7,14,'Dia do Orgulho Não Binário'],[8,29,'Dia da Visibilidade Lésbica'],[9,23,'Dia da Visibilidade Bissexual'],[10,26,'Dia da Visibilidade Intersexo'],[11,20,'Dia da Memória Trans'],[12,1,'Dia Mundial de Luta contra a Aids']].forEach(function(x){put(x[0],x[1],x[2],'l')});
  return HC[y]=m}
 function evsOf(k){return events.filter(function(e){return e.date===k}).sort(function(a,b){return (a.hora||'99:99')<(b.hora||'99:99')?-1:1})}
 
 function render(){$('mname').textContent=MESES[cm]+' '+cy;
  var first=new Date(cy,cm,1).getDay(),n=new Date(cy,cm+1,0).getDate(),tk=iso(now.getFullYear(),now.getMonth(),now.getDate()),h='',i,d,hol=holidays(cy);
  for(i=0;i<first;i++)h+='<div class="cell empty"></div>';
- for(d=1;d<=n;d++){var k=iso(cy,cm,d),items=(hol[k]||[]).map(function(x){return{c:x.t==='f'?'hol':'com',s:x.n}}).concat(evsOf(k).map(function(e){return{c:'',s:(e.hora?e.hora+' ':'')+e.title}}));
+ for(d=1;d<=n;d++){var k=iso(cy,cm,d),items=(hol[k]||[]).map(function(x){return{c:x.t==='f'?'hol':x.t==='l'?'lgb':'com',s:x.n}}).concat(evsOf(k).map(function(e){return{c:'',s:(e.hora?e.hora+' ':'')+e.title}}));
   h+='<button class="cell'+(k===tk?' today':'')+'" data-d="'+k+'" aria-label="Dia '+d+'"><b>'+d+'</b>'+items.slice(0,2).map(function(x){return '<span class="tab '+x.c+'">'+esc(x.s)+'</span>'}).join('')+(items.length>2?'<span class="more">+'+(items.length-2)+' mais</span>':'')+'</button>'}
  $('grid').innerHTML=h}
 
 function renderDay(){var p=sel.split('-');$('dtitle').textContent=+p[2]+' de '+MESES[p[1]-1]+' de '+p[0];
  var ul=$('evlist');ul.innerHTML='';var hl=holidays(+p[0])[sel]||[],ev=evsOf(sel);
- hl.forEach(function(x){var li=document.createElement('li');li.className=x.t==='f'?'hol':'com';li.textContent=(x.t==='f'?'Feriado: ':'Data comemorativa: ')+x.n;ul.appendChild(li)});
+ hl.forEach(function(x){var li=document.createElement('li');li.className=x.t==='f'?'hol':x.t==='l'?'lgb':'com';li.textContent=(x.t==='f'?'Feriado: ':x.t==='l'?'Data LGBTQIA+: ':'Data comemorativa: ')+x.n;ul.appendChild(li)});
  if(!ev.length){var li=document.createElement('li');li.className='empty-msg';li.style.background='none';li.style.padding='0';li.textContent='Nenhum compromisso neste dia.';ul.appendChild(li)}
  ev.forEach(function(e){var li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');
   s.textContent=(e.hora?e.hora+' · ':'')+e.title;b.textContent='×';b.setAttribute('aria-label','Remover compromisso');
@@ -370,7 +382,7 @@ var SINT=['Cólica','Dor de cabeça','Inchaço','Cansaço','Humor baixo','Irrita
 var FLUXO=[['leve','Leve'],['medio','Médio'],['intenso','Intenso']];
 var CORR=['Nenhum','Seco','Cremoso','Aquoso','Clara de ovo','Espesso'];
 var HORM=['Pílula','Injeção de 1 em 1 mês','Injeção de 3 em 3 meses','DIU hormonal','Implante','Anel vaginal','Adesivo'];
-function defSet(){return{cycle_len:28,period_len:5,menopause:false,method:'Não uso',pill_time:'08:00',pill_last:null,inj_last:null}}
+function defSet(){return{cycle_len:28,period_len:5,menopause:false,method:'Não uso',pill_time:'08:00',pill_last:null,inj_last:null,met_start:null}}
 cset=defSet();
 function addDays(k,n){var p=k.split('-'),d=new Date(+p[0],p[1]-1,+p[2]+n);return iso(d.getFullYear(),d.getMonth(),d.getDate())}
 function today(){var d=new Date();return iso(d.getFullYear(),d.getMonth(),d.getDate())}
@@ -387,6 +399,20 @@ function predict(){var m={},s=starts();if(!s.length||cset.menopause)return m;
   if(i>0)for(j=0;j<P;j++)(m[addDays(st,j)]=m[addDays(st,j)]||{}).pred=1;
   var ov=addDays(st,C-14);for(j=-5;j<=1;j++)(m[addDays(ov,j)]=m[addDays(ov,j)]||{}).fert=1;(m[ov]=m[ov]||{}).ov=1}
  return m}
+var METS={'DIU de cobre':{y:10,l:'Troca do DIU de cobre'},'DIU hormonal':{y:5,l:'Troca do DIU hormonal'},'Implante':{y:3,l:'Troca do implante'},
+ 'Anel vaginal':{c:{0:'Colocar o anel vaginal',21:'Retirar o anel (pausa de 7 dias)'}},
+ 'Adesivo':{c:{0:'Colocar o adesivo',7:'Trocar o adesivo',14:'Trocar o adesivo',21:'Retirar o adesivo (pausa de 7 dias)'}}};
+function mt(m){return Object.prototype.hasOwnProperty.call(METS,m)?METS[m]:null}
+function full(k){var p=k.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+function addM(st,n){var p=st.split('-'),d=new Date(+p[0],p[1]-1+n,1),l=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return iso(d.getFullYear(),d.getMonth(),Math.min(+p[2],l))}
+function labelOn(k){var m=cset.method,t=mt(m),i,d;
+ if(t&&cset.met_start){if(t.y)return addM(cset.met_start,12*t.y)===k?t.l+' prevista':null;
+  var df=diffDays(cset.met_start,k);return df>=0&&t.c[df%28]?t.c[df%28]:null}
+ if(m.indexOf('Injeção')===0&&cset.inj_last){var n=m.indexOf('1 em 1')>0?1:3;for(i=1;i<500;i++){d=addM(cset.inj_last,i*n);if(d===k)return 'Dose da injeção';if(d>k)break}}
+ return null}
+function metText(){var t=mt(cset.method),st=cset.met_start;if(!t)return '';if(!st)return 'Informe a data em que começou.';
+ if(t.y){var e=addM(st,12*t.y);return 'Troca prevista: '+full(e)+' (cerca de '+t.y+' anos; o prazo varia conforme o modelo, confirme com seu médico).'}
+ for(var i=0;i<60;i++){var k=addDays(today(),i),l=labelOn(k);if(l)return 'Próximo: '+l+' em '+fmt(k)+'.'}return ''}
 function nextInj(){var p=cset.inj_last.split('-'),n=cset.method.indexOf('1 em 1')>0?1:3,d=new Date(+p[0],p[1]-1+n,1),last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return iso(d.getFullYear(),d.getMonth(),Math.min(+p[2],last))}
 
 function renderC(){$('kname').textContent=MESES[km]+' '+ky;
@@ -394,13 +420,13 @@ function renderC(){$('kname').textContent=MESES[km]+' '+ky;
  for(i=0;i<first;i++)h+='<div class="cell empty"></div>';
  for(d=1;d<=n;d++){var k=iso(ky,km,d),c=cdays[k],p=pm[k]||{},dots='';
   if(c){if(c.spotting)dots+='<i class="dt"></i>';if(c.sex)dots+='<span class="hs">♡</span>';if(c.symptoms.length)dots+='<i class="dt y"></i>';if(c.discharge&&c.discharge!=='Nenhum')dots+='<i class="dt d"></i>'}
-  h+='<button class="cell'+(k===t?' today':'')+(c&&c.period?' mens':'')+(p.pred&&!(c&&c.period)?' pred':'')+(p.fert?' fert':'')+(p.ov?' ovu':'')+'" data-k="'+k+'" aria-label="Dia '+d+'"><b>'+d+'</b><span class="dots">'+dots+'</span></button>'}
+  h+='<button class="cell'+(k===t?' today':'')+(c&&c.period?' mens':'')+(p.pred&&!(c&&c.period)?' pred':'')+(p.fert?' fert':'')+(p.ov?' ovu':'')+'" data-k="'+k+'" aria-label="Dia '+d+'"><b>'+d+'</b>'+(labelOn(k)?'<i class="mk"></i>':'')+'<span class="dots">'+dots+'</span></button>'}
  $('kgrid').innerHTML=h;$('hormnote').hidden=HORM.indexOf(cset.method)<0||cset.menopause}
 
 function chip(a,v,label,on){return '<button type="button" class="chip'+(on?' on':'')+'" data-a="'+a+'"'+(v?' data-v="'+v+'"':'')+' aria-pressed="'+!!on+'">'+label+'</button>'}
 function renderCDay(){var k=csel,c=cdays[k]||{period:false,flow:null,symptoms:[],discharge:null,spotting:false,sex:false},p=k.split('-');
  $('ctitle').textContent=+p[2]+' de '+MESES[p[1]-1]+' de '+p[0];
- var h='<div class="chips">'+chip('period','','Menstruação',c.period)+chip('spot','','Escape',c.spotting)+chip('sex','','♡ Relação sexual',c.sex)+'</div><p class="small">Escape é sangramento fora da menstruação (menopausa ou uso de anticoncepcional).</p>';
+ var h=(labelOn(k)?'<p class="mline">'+esc(labelOn(k))+'</p>':'')+'<div class="chips">'+chip('period','','Menstruação',c.period)+chip('spot','','Escape',c.spotting)+chip('sex','','♡ Relação sexual',c.sex)+'</div><p class="small">Escape é sangramento fora da menstruação (menopausa ou uso de anticoncepcional).</p>';
  if(c.period)h+='<p class="lab">Fluxo</p><div class="chips">'+FLUXO.map(function(f){return chip('flow',f[0],f[1],c.flow===f[0])}).join('')+'</div>';
  h+='<p class="lab">Sintomas</p><div class="chips">'+SINT.map(function(x){return chip('sym',x,x,c.symptoms.indexOf(x)>=0)}).join('')+'</div>';
  h+='<p class="lab">Corrimento</p><div class="chips">'+CORR.map(function(x){return chip('dis',x,x,c.discharge===x)}).join('')+'</div>';
@@ -430,10 +456,12 @@ function alerts(){var a=[],m=cset.method,t=today();
  if(m.indexOf('Injeção')===0&&cset.inj_last){var nx=nextInj(),df=diffDays(t,nx);
   if(df<0)a.push('Injeção atrasada: a dose era para '+fmt(nx)+'.');
   else if(df<=7)a.push(df===0?'Hoje é o dia da sua injeção.':'Sua próxima injeção é em '+df+(df>1?' dias':' dia')+' ('+fmt(nx)+').')}
+ var t2=mt(m);if(t2&&cset.met_start){if(t2.y){var en=addM(cset.met_start,12*t2.y),dd=diffDays(t,en);if(dd<0)a.push(t2.l+' vencida em '+full(en)+'.');else if(dd<=90)a.push(t2.l+' prevista para '+full(en)+' (em '+dd+' dias).')}
+  else for(var q=0;q<=3;q++){var lb=labelOn(addDays(t,q));if(lb){a.push((q===0?'Hoje: ':q===1?'Amanhã: ':'Em '+q+' dias: ')+lb+'.');break}}}
  $('alerts').innerHTML=a.map(function(x){return '<p>'+esc(x)+'</p>'}).join('')}
 function syncPanel(){var m=cset.method,pill=m==='Pílula',inj=m.indexOf('Injeção')===0,s=starts(),iv=[],i;
  $('c-len').value=cset.cycle_len;$('c-per').value=cset.period_len;$('c-meno').checked=cset.menopause;ensureOpt(m);$('c-method').value=m;
- $('g-pill').hidden=!pill;$('g-inj').hidden=!inj;
+ $('g-pill').hidden=!pill;$('g-inj').hidden=!inj;$('g-met').hidden=!mt(m);if(mt(m)){$('c-metdate').value=cset.met_start||'';$('met-nx').textContent=metText()}
  if(pill){$('c-pilltime').value=cset.pill_time;$('pill-st').textContent=cset.pill_last===today()?'Pílula de hoje: tomada ✓':'Pílula de hoje: ainda não tomada'}
  if(inj){$('c-injdate').value=cset.inj_last||'';$('inj-nx').textContent=cset.inj_last?'Próxima dose: '+fmt(nextInj())+' (a cada '+(m.indexOf('1 em 1')>0?'1 mês':'3 meses')+'). Você será avisada aqui.':'Informe a data em que começou.'}
  for(i=1;i<s.length;i++)iv.push(diffDays(s[i-1],s[i]));iv=iv.slice(-3);
@@ -447,6 +475,7 @@ $('cset').addEventListener('change',function(e){var t=e.target.id,v=e.target.val
  else if(t==='c-other'){v=cap(v);if(!v)return;ensureOpt(v);cset.method=v;$('c-other').value='';$('c-other').hidden=true}
  else if(t==='c-pilltime')cset.pill_time=v||'08:00';
  else if(t==='c-injdate')cset.inj_last=v||null;
+ else if(t==='c-metdate')cset.met_start=v||null;
  else return;
  csetChg=true;lastChange='atualizou as configurações do ciclo';syncPanel();renderC();schedule()});
 $('b-pill').onclick=function(){cset.pill_last=today();csetChg=true;lastChange='registrou a pílula';syncPanel();schedule()};
