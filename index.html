@@ -87,6 +87,15 @@ dialog h3{font-family:var(--serif);font-size:1.4rem;margin:0 36px 12px 0}
 .cell{position:relative}.dots{justify-content:center;align-items:center;width:100%;min-height:12px}
 .mk{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:2px;background:#e0b040}
 .mline{color:#e0b040;font-size:.9rem;margin:0 0 10px}.dots{flex-wrap:wrap}
+.gcard{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;margin:6px 0 16px;padding:16px;border:1px solid var(--line);border-radius:16px;background:#0a0406}
+#donut{width:210px;max-width:60vw;height:auto}
+.gleg{display:flex;flex-direction:column;gap:9px;font-size:.95rem;min-width:200px}.gleg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}.gleg b{font-weight:800}
+.gbox{padding:16px;border:1px solid var(--line);border-radius:14px;background:#0a0406}.gbox h3{margin:0 0 4px;font-family:var(--serif);font-size:1.4rem}
+.glist{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.glist li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0c0507}
+.glist .gt{flex:1;word-break:break-word}.glist .gd{color:var(--muted);font-size:.85rem}.ga{font-weight:800;white-space:nowrap}.ga.in{color:#6fd49a}.ga.out{color:#ff8a8a}
+.glist button{background:none;border:0;color:#fff;font-size:1.3rem;cursor:pointer}
+.msg:empty{min-height:0;margin:0}#v-login .btn{margin-top:14px}
 .tab.lgb,#evlist li.lgb{background:#5a2d82}
 @media (max-width:520px){.cell{min-height:68px}.tab{font-size:.62rem;padding:1px 3px}}
 @media (prefers-reduced-motion:reduce){.star{animation:none;opacity:.8}}
@@ -189,6 +198,7 @@ dialog .row2{display:flex;gap:8px;flex-direction:column}
       <span><i style="background:#14473a"></i>Período fértil</span>
       <span><i style="border:2px solid #f0c040"></i>Ovulação</span>
       <span><i style="background:#fff;border-radius:50%"></i>Escape</span>
+      <span><b style="color:#ff9fb8;font-weight:400;font-size:1rem;line-height:1">♡</b>Relação sexual</span>
       <span><i style="background:#ff8fc0;border-radius:50%"></i>Sintomas</span>
       <span><i style="background:#6ec3ff;border-radius:50%"></i>Corrimento</span>
     </div>
@@ -223,6 +233,20 @@ dialog .row2{display:flex;gap:8px;flex-direction:column}
       </div>
     </div>
   </section>
+  <section id="tab-gastos" hidden>
+    <div class="nav"><button id="gprev" aria-label="Mês anterior">‹</button><h3 id="gname"></h3><button id="gnext" aria-label="Próximo mês">›</button></div>
+    <div class="gcard"><svg id="donut" viewBox="0 0 120 120" role="img" aria-label="Entradas e saídas do mês"></svg><div class="gleg" id="gleg"></div></div>
+    <form id="gform" class="gbox" novalidate>
+      <h3>Novo lançamento</h3>
+      <div class="chips" style="margin-top:8px"><button type="button" class="chip on" data-gk="in">Entrada</button><button type="button" class="chip" data-gk="out">Saída</button></div>
+      <label for="g-val">Valor (R$)</label><input id="g-val" inputmode="decimal" autocomplete="off" placeholder="0,00">
+      <label for="g-desc">Descrição (opcional)</label><input id="g-desc" maxlength="120" autocomplete="off">
+      <label for="g-date">Data</label><input id="g-date" type="date">
+      <p class="msg" id="g-msg" role="alert"></p>
+      <button class="btn" type="submit">Adicionar</button>
+    </form>
+    <ul class="glist" id="glist"></ul>
+  </section>
   <p class="out"><a id="logout" role="button" tabindex="0">Sair da conta</a></p>
 </div>
 
@@ -253,7 +277,7 @@ dialog .row2{display:flex;gap:8px;flex-direction:column}
     <button class="btn ghost" id="r-no" style="margin-top:0">Cancelar</button>
   </div>
 </dialog>
-<nav class="bn" aria-label="Abas"><button data-t="agenda" class="on">Agenda</button><button data-t="ciclo">Ciclo</button></nav>
+<nav class="bn" aria-label="Abas"><button data-t="agenda" class="on">Agenda</button><button data-t="ciclo">Ciclo</button><button data-t="gastos">Gastos</button></nav>
 
 <script>
 /* ===== CONFIGURAÇÃO: cole os dados do seu projeto Supabase (Project Settings > API) ===== */
@@ -429,9 +453,8 @@ function renderC(){$('kname').textContent=MESES[km]+' '+ky;
 function chip(a,v,label,on){return '<button type="button" class="chip'+(on?' on':'')+'" data-a="'+a+'"'+(v?' data-v="'+v+'"':'')+' aria-pressed="'+!!on+'">'+label+'</button>'}
 function renderCDay(){var k=csel,c=cdays[k]||{period:false,flow:null,symptoms:[],discharge:null,spotting:false,sex:false,stype:null,pds:false},p=k.split('-');
  $('ctitle').textContent=+p[2]+' de '+MESES[p[1]-1]+' de '+p[0];
- var h=(labelOn(k)?'<p class="mline">'+esc(labelOn(k))+'</p>':'')+'<div class="chips">'+chip('period','','Menstruação',c.period)+'</div>';
+ var h=(labelOn(k)?'<p class="mline">'+esc(labelOn(k))+'</p>':'')+'<div class="chips">'+chip('period','','Menstruação',c.period)+chip('spot','','Escape',c.spotting)+chip('sex','','Relação sexual',c.sex)+'</div><p class="small">Escape é sangramento fora da menstruação (menopausa ou uso de anticoncepcional).</p>';
   if(c.period)h+='<p class="lab">Fluxo</p><div class="chips">'+FLUXO.map(function(f){return chip('flow',f[0],f[1],c.flow===f[0])}).join('')+'</div>';
-  h+='<p class="lab">Escape e relação sexual</p><div class="chips">'+chip('spot','','Escape',c.spotting)+chip('sex','','♡ Relação sexual',c.sex)+'</div><p class="small">Escape é sangramento fora da menstruação (menopausa ou uso de anticoncepcional).</p>';
   if(c.sex){h+='<p class="lab">Que tipo de relação foi?</p><div class="chips">'+STYPE.map(function(x){return chip('stype',x[0],x[1],c.stype===x[0])}).join('')+'</div>';
    if(c.stype==='duarica'||c.stype==='hetero')h+='<p class="lab">Pílula do dia seguinte</p><div class="chips">'+chip('pds','','Tomei a pílula do dia seguinte',c.pds)+'</div>'+(AVISO_PDS?'<p class="mline" style="margin-top:8px">'+esc(AVISO_PDS)+'</p>':'')}
  h+='<p class="lab">Sintomas</p><div class="chips">'+SINT.map(function(x){return chip('sym',x,x,c.symptoms.indexOf(x)>=0)}).join('')+'</div>';
@@ -501,10 +524,50 @@ async function saveCycle(){var up=[],del=[];
 function errTxt(x){var m=(x&&x.message)||'';return 'Erro ao salvar'+(m?': '+m.slice(0,90):'. Tente de novo.')}
 var saving=false,again=false;
 async function save(){if(!sb||!uid)return;clearTimeout(timer);if(saving){again=true;return}saving=true;saveErr=false;
- try{await saveAgenda();await saveCycle()}finally{saving=false}
+ try{await saveAgenda();await saveCycle();await saveGastos()}finally{saving=false}
  if(again){again=false;save()}}
 
-function setTab(t){$('tab-agenda').hidden=t!=='agenda';$('tab-ciclo').hidden=t!=='ciclo';$('htitle').textContent=t==='agenda'?'Agenda':'Ciclo';
+/* ===== GASTOS ===== */
+var gtx=[],gch={},grem=[],gy=now.getFullYear(),gm=now.getMonth(),gkind='in';
+function brl(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function pct(v){return (Math.round(v*10)/10).toLocaleString('pt-BR')+'%'}
+function parseAmt(t){t=String(t).replace(/[^\d.,]/g,'');if(t.indexOf(',')>=0)t=t.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');
+ var n=Math.round(parseFloat(t)*100)/100;return isFinite(n)?n:NaN}
+function donut(i,o){var C=2*Math.PI*42,t=i+o,pi=t?i/t:0,po=t?o/t:0,sv=i-o,tx=brl(sv),fs=tx.length>13?6.6:tx.length>10?8:9.5,
+ h='<circle cx="60" cy="60" r="42" fill="none" stroke="#2a1216" stroke-width="16"/>';
+ if(t){h+='<circle cx="60" cy="60" r="42" fill="none" stroke="#3fae6a" stroke-width="16" stroke-dasharray="'+(pi*C)+' '+C+'" transform="rotate(-90 60 60)"/>';
+  h+='<circle cx="60" cy="60" r="42" fill="none" stroke="#BC0000" stroke-width="16" stroke-dasharray="'+(po*C)+' '+C+'" stroke-dashoffset="'+(-pi*C)+'" transform="rotate(-90 60 60)"/>'}
+ h+='<text x="60" y="54" text-anchor="middle" fill="#c4a4a6" font-size="7">Saldo</text><text x="60" y="68" text-anchor="middle" fill="'+(sv<0?'#ff8a8a':'#fff')+'" font-size="'+fs+'" font-weight="800">'+tx+'</text>';
+ $('donut').innerHTML=h}
+function renderG(){$('gname').textContent=MESES[gm]+' '+gy;var pre=gy+'-'+String(gm+1).padStart(2,'0'),i=0,o=0,
+ list=gtx.filter(function(x){return x.date.slice(0,7)===pre}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
+ list.forEach(function(x){if(x.kind==='in')i+=x.amount;else o+=x.amount});
+ var t=i+o,sv=i-o;donut(i,o);
+ $('gleg').innerHTML='<div><i style="background:#3fae6a"></i>Entradas: <b>'+brl(i)+'</b> ('+pct(t?i/t*100:0)+')</div><div><i style="background:#BC0000"></i>Saídas: <b>'+brl(o)+'</b> ('+pct(t?o/t*100:0)+')</div><div>Saldo: <b style="color:'+(sv<0?'#ff8a8a':'#6fd49a')+'">'+brl(sv)+'</b>'+(i>0?' ('+pct(sv/i*100)+' das entradas)':'')+'</div>';
+ var ul=$('glist');ul.innerHTML='';
+ if(!list.length){var e=document.createElement('li');e.style.color='var(--muted)';e.textContent='Nenhum lançamento neste mês.';ul.appendChild(e)}
+ list.forEach(function(x){var li=document.createElement('li'),d=document.createElement('span'),t2=document.createElement('span'),a=document.createElement('span'),b=document.createElement('button');
+  d.className='gd';d.textContent=x.date.slice(8)+'/'+x.date.slice(5,7);t2.className='gt';t2.textContent=x.descr||(x.kind==='in'?'Entrada':'Saída');
+  a.className='ga '+x.kind;a.textContent=(x.kind==='in'?'+ ':'− ')+brl(x.amount);b.textContent='×';b.setAttribute('aria-label','Remover lançamento');
+  b.onclick=function(){gtx=gtx.filter(function(z){return z.id!==x.id});delete gch[x.id];grem.push(x.id);lastChange='removeu um lançamento';renderG();schedule()};
+  li.appendChild(d);li.appendChild(t2);li.appendChild(a);li.appendChild(b);ul.appendChild(li)})}
+$('gform').addEventListener('click',function(e){var b=e.target.closest('[data-gk]');if(!b)return;gkind=b.dataset.gk;
+ document.querySelectorAll('[data-gk]').forEach(function(x){x.classList.toggle('on',x===b)})});
+$('gform').addEventListener('submit',function(e){e.preventDefault();var v=parseAmt($('g-val').value),d=$('g-date').value||today();
+ if(!(v>0)||v>1e9)return say('g-msg','Informe um valor maior que zero, por exemplo 25,90.');
+ var x={id:crypto.randomUUID(),date:d,kind:gkind,amount:v,descr:$('g-desc').value.trim().slice(0,120)};
+ gtx.push(x);gch[x.id]=1;lastChange='adicionou um lançamento';gy=+d.slice(0,4);gm=+d.slice(5,7)-1;
+ $('g-val').value='';$('g-desc').value='';say('g-msg','',true);renderG();schedule()});
+$('gprev').onclick=function(){gm--;if(gm<0){gm=11;gy--}renderG()};
+$('gnext').onclick=function(){gm++;if(gm>11){gm=0;gy++}renderG()};
+async function saveGastos(){var up=gtx.filter(function(x){return gch[x.id]}).map(function(x){return{id:x.id,user_id:uid,date:x.date,kind:x.kind,amount:x.amount,descr:x.descr}}),del=grem.slice();
+ if(!up.length&&!del.length)return;status('Salvando…');
+ try{if(del.length){var a=await sb.from('transactions').delete().in('id',del);if(a.error)throw a.error}
+  if(up.length){var b=await sb.from('transactions').upsert(up);if(b.error)throw b.error}
+  grem=grem.filter(function(x){return del.indexOf(x)<0});up.forEach(function(x){delete gch[x.id]});if(!saveErr)status('Tudo salvo')}
+ catch(x){console.error(x);status(errTxt(x));saveErr=true}}
+
+function setTab(t){$('tab-agenda').hidden=t!=='agenda';$('tab-ciclo').hidden=t!=='ciclo';$('tab-gastos').hidden=t!=='gastos';$('htitle').textContent={agenda:'Agenda',ciclo:'Ciclo',gastos:'Gastos'}[t];
  document.querySelectorAll('.bn button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t)})}
 document.querySelector('.bn').addEventListener('click',function(e){var b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t)});
 
@@ -514,8 +577,10 @@ async function showApp(){document.body.classList.add('in-app');$('auth').hidden=
  var r2=await sb.from('cycle_days').select('date,period,flow,symptoms,discharge,spotting,sex,stype,pds');cdays={};
  (r2.data||[]).forEach(function(x){x.symptoms=x.symptoms||[];cdays[x.date]=x});
  var r3=await sb.from('cycle_settings').select('*').maybeSingle();cset=Object.assign(defSet(),r3.data||{});
- status(r.error||r2.error||r3.error?'Erro ao carregar':'Tudo salvo');setTab('agenda');render();renderC();syncPanel()}
-$('logout').onclick=async function(){await save();await sb.auth.signOut();events=[];cdays={};cset=defSet();document.body.classList.remove('in-app');$('app').hidden=true;$('auth').hidden=false;go('login')};
+ var r4=await sb.from('transactions').select('id,date,kind,amount,descr').order('date');
+ gtx=(r4.data||[]).map(function(x){return{id:x.id,date:x.date,kind:x.kind,amount:Number(x.amount),descr:x.descr||''}});$('g-date').value=today();
+ status(r.error||r2.error||r3.error||r4.error?'Erro ao carregar':'Tudo salvo');setTab('agenda');render();renderC();syncPanel();renderG()}
+$('logout').onclick=async function(){await save();await sb.auth.signOut();events=[];cdays={};cset=defSet();gtx=[];gch={};grem=[];document.body.classList.remove('in-app');$('app').hidden=true;$('auth').hidden=false;go('login')};
 if(sb)sb.auth.getSession().then(function(r){if(r.data.session)showApp()});
 go('login');
 </script>
