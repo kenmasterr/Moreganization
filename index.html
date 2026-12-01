@@ -239,8 +239,10 @@ dialog .row2{display:flex;gap:8px;flex-direction:column}
 
 <script>
 /* ===== CONFIGURAÇÃO: cole os dados do seu projeto Supabase (Project Settings > API) ===== */
-var SUPABASE_URL='https://klbtgqdrjjnpowhjitfj.supabase.co';
-var SUPABASE_KEY='sb_publishable_6ne5vfjapg-bDgjKJASbog_A1WoupIn';
+var SUPABASE_URL='COLE_AQUI_A_URL_DO_PROJETO';
+var SUPABASE_KEY='COLE_AQUI_A_ANON_KEY';
+/* Domínio usado só como "endereço interno" (ninguém recebe e-mail). O Supabase só aceita domínios que existem de verdade (com registro MX). Se um dia tiver um domínio seu, troque aqui ANTES de criar contas. */
+var EMAIL_DOMAIN='gmail.com';
 /* A anon key é pública por design; a proteção vem do RLS no banco. NUNCA coloque a service_role aqui. */
 
 var $=function(id){return document.getElementById(id)};
@@ -265,7 +267,7 @@ function busy(f,on){f.querySelector('[type=submit]').disabled=on}
 
 /* usuário -> e-mail interno (hash), permite usuário de qualquer tamanho/caractere */
 async function toEmail(u){var d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u.trim().toLowerCase()));
- return Array.from(new Uint8Array(d)).map(function(b){return b.toString(16).padStart(2,'0')}).join('').slice(0,48)+'@moreganization.app'}
+ return Array.from(new Uint8Array(d)).map(function(b){return b.toString(16).padStart(2,'0')}).join('').slice(0,48)+'@'+EMAIL_DOMAIN}
 
 $('v-login').addEventListener('submit',async function(e){e.preventDefault();var f=e.currentTarget,u=$('l-user').value.trim(),p=$('l-pass').value;
  if(!u||!p)return say('l-msg','Preencha usuário e senha.');if(!sb)return say('l-msg',NOSB);
