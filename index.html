@@ -143,11 +143,15 @@ dialog .row2{display:flex;gap:8px;flex-direction:column}
 .gadd{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:var(--btn);color:#fff;font-size:1.9rem;line-height:1;cursor:pointer}.gadd:hover{background:var(--btn-hi)}
 #ghist{max-height:88vh;overflow:auto}
 
-#tab-gastos .gsum>div,#tab-gastos .gcard,#tab-gastos .gbox{border:0;background:none;border-radius:0}
-#tab-gastos .gsum>div{padding:6px 2px}#tab-gastos .gcard{padding:0}#tab-gastos .gbox{padding:0}
-#tab-gastos .gsum small{display:block}
+#tab-gastos .gcard,#tab-gastos .gbox{border:0;background:none;border-radius:0;padding:0}
 .gc{display:flex;align-items:center;gap:8px;padding:4px 0;border:0;font-size:.9rem}.gc i{flex:none;width:14px;height:14px;border-radius:3px;display:inline-block}.gc span{flex:1;min-width:0}.gc b{font-weight:600}
 .glist li{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:10px 2px}
+
+#app{position:relative}
+.tl{display:flex;align-items:center;gap:10px;min-width:0}
+.mbtn{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:var(--btn);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}.mbtn:hover{background:var(--btn-hi)}
+.menu{position:absolute;top:66px;left:12px;z-index:20;min-width:210px;padding:6px;background:#0a0406;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.7)}
+.menu button{width:100%;text-align:left;padding:12px;border:0;border-radius:8px;background:none;color:#fff;font:inherit;cursor:pointer}.menu button:hover{background:var(--btn)}
 </style>
 </head>
 <body>
@@ -177,6 +181,8 @@ dialog .row2{display:flex;gap:8px;flex-direction:column}
       <div class="pw"><input id="s-pass" type="password" autocomplete="new-password"><button type="button" data-toggle="s-pass" aria-label="Mostrar senha"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9c3.5 5 14.5 5 18 0"/><path d="M12 14.2v3M7.2 13l-1.6 2.6M16.8 13l1.6 2.6"/></svg></button></div>
       <label for="s-pass2">Repita a senha</label>
       <input id="s-pass2" type="password" autocomplete="new-password">
+      <label for="s-pron">Pronomes</label>
+      <select id="s-pron"><option value="" selected>Selecione</option><option>Ela/Dela</option><option>Ele/Dele</option><option>Elu/Delu</option><option>Ela/Ele</option><option>Ela/Elu</option><option>Ele/Elu</option></select>
       <p class="msg" role="alert" id="s-msg"></p>
       <button class="btn" type="submit">Criar conta</button>
     </form>
@@ -201,7 +207,7 @@ dialog .row2{display:flex;gap:8px;flex-direction:column}
 </div>
 
 <div id="app" hidden>
-  <div class="top"><h2 id="htitle">Agenda</h2><div class="save"><span id="status" role="status"></span><button class="btn" id="save">Salvar</button></div></div>
+  <div class="top"><div class="tl"><button type="button" class="mbtn" id="menubtn" aria-label="Abrir menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><h2 id="htitle">Agenda</h2></div><div class="save"><span id="status" role="status"></span><button class="btn" id="save">Salvar</button></div></div>
   <div id="alerts" aria-live="polite"></div>
   <section id="tab-agenda">
     <div class="nav"><button id="prev" aria-label="Mês anterior">‹</button><h3 id="mname"></h3><button id="next" aria-label="Próximo mês">›</button></div>
@@ -277,7 +283,7 @@ dialog .row2{display:flex;gap:8px;flex-direction:column}
     </form>
     <dialog id="ghist"><button type="button" class="xbtn" id="ghclose" aria-label="Fechar">×</button><h3 id="ghtitle">Histórico</h3><ul class="glist" id="glist"></ul></dialog>
   </section>
-  <p class="out"><a id="logout" role="button" tabindex="0">Sair da conta</a></p>
+  <div class="menu" id="menu" hidden><button type="button" id="logout">Sair da conta</button></div>
 </div>
 
 <dialog id="dlg">
@@ -352,12 +358,12 @@ $('v-login').addEventListener('submit',async function(e){e.preventDefault();var 
 
 $('v-signup').addEventListener('submit',async function(e){e.preventDefault();var f=e.currentTarget,u=$('s-user').value.trim(),p=$('s-pass').value;
  if(!u)return say('s-msg','Escolha um usuário.');if(p.length<8)return say('s-msg','A senha precisa ter no mínimo 8 caracteres.');
- if(p!==$('s-pass2').value)return say('s-msg','As senhas não são iguais.');
+ if(p!==$('s-pass2').value)return say('s-msg','As senhas não são iguais.');if(!$('s-pron').value)return say('s-msg','Escolha seus pronomes.');
  if(!sb)return say('s-msg',NOSB);busy(f,true);
  var r=await sb.auth.signUp({email:await toEmail(u),password:p});
  if(r.error){busy(f,false);console.error(r.error);return say('s-msg',/registered|exists/i.test(r.error.message)?'Esse usuário já existe.':'Não foi possível criar a conta: '+r.error.message)}
  if(!r.data.session){busy(f,false);return say('s-msg','O Supabase está exigindo confirmação por e-mail. Desative "Confirm email" em Authentication > Providers > Email.')}
- var q=await sb.rpc('create_profile',{p_username:u});busy(f,false);
+ var q=await sb.rpc('create_profile',{p_username:u,p_pronouns:$('s-pron').value});busy(f,false);
  if(q.error){console.error(q.error);await sb.auth.signOut();return say('s-msg','Não foi possível concluir o cadastro: '+q.error.message)}
  $('s-pass').value='';$('s-pass2').value='';showApp()});
 
@@ -608,7 +614,7 @@ function renderG(){$('gname').textContent=MESES[gm]+' '+gy;var pre=gy+'-'+String
  list.forEach(function(x){var c=canon(x.cat);if(c==='A receber')pr+=x.amount;else if(c==='A pagar')pp+=x.amount;else if(x.kind==='in')i+=x.amount;else{o+=x.amount;var n=c||'Sem categoria';by[n]=(by[n]||0)+x.amount}});
  var t=i+o,sv=i-o;donut(i,o);
  var GR='#6fd49a',RD='#ff5a5a',WH='#fff';
- $('gsum').innerHTML='<div><span>Entradas</span><b style="color:'+(i>0?GR:WH)+'">'+brl(i)+'</b><small>'+pct(t?i/t*100:0)+'</small></div><div><span>Saídas</span><b style="color:'+(o>0?GR:WH)+'">'+brl(o)+'</b><small>'+pct(t?o/t*100:0)+'</small></div><div><span>Saldo</span><b style="color:'+(sv<0?RD:WH)+'">'+brl(sv)+'</b><small>'+(i>0?pct(sv/i*100)+' das entradas':'—')+'</small></div>'+((pr||pp)?'<div class="gpend">Pendentes (fora do saldo) — A receber: <b>'+brl(pr)+'</b> · A pagar: <b>'+brl(pp)+'</b></div>':'');
+ $('gsum').innerHTML='<div><span>Entradas</span><b style="color:'+(i>0?GR:WH)+'">'+brl(i)+'</b></div><div><span>Saídas</span><b style="color:'+(o>0?GR:WH)+'">'+brl(o)+'</b></div><div><span>Saldo</span><b style="color:'+(sv<0?RD:WH)+'">'+brl(sv)+'</b></div>'+((pr||pp)?'<div class="gpend">Pendentes (fora do saldo) — A receber: <b>'+brl(pr)+'</b> · A pagar: <b>'+brl(pp)+'</b></div>':'');
  var ks=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
  $('gcats').innerHTML=ks.length?ks.map(function(k){return '<div class="gc"><i style="background:'+catColor(k)+'"></i><span>'+esc(k)+'</span><b>'+brl(by[k])+'</b></div>'}).join(''):'<p class="small">Nenhuma saída neste mês.</p>';
  $('ghtitle').textContent='Histórico — '+MESES[gm]+' '+gy;
@@ -653,7 +659,10 @@ async function showApp(){document.body.classList.add('in-app');$('auth').hidden=
  var r4=await sb.from('transactions').select('id,date,kind,amount,descr,cat').order('date');
  gtx=(r4.data||[]).map(function(x){return{id:x.id,date:x.date,kind:x.kind,amount:Number(x.amount),descr:x.descr||'',cat:x.cat||null}});$('g-date').value=today();
  status(r.error||r2.error||r3.error||r4.error?'Erro ao carregar':'Tudo salvo');setTab('agenda');render();renderC();syncPanel();renderG()}
-$('logout').onclick=async function(){await save();await sb.auth.signOut();events=[];cdays={};cset=defSet();gtx=[];gch={};grem=[];document.body.classList.remove('in-app');$('app').hidden=true;$('auth').hidden=false;go('login')};
+$('menubtn').onclick=function(e){e.stopPropagation();var m=$('menu');m.hidden=!m.hidden;this.setAttribute('aria-expanded',String(!m.hidden))};
+document.addEventListener('click',function(e){if(!e.target.closest('#menu'))$('menu').hidden=true});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')$('menu').hidden=true});
+$('logout').onclick=async function(){$('menu').hidden=true;await save();await sb.auth.signOut();events=[];cdays={};cset=defSet();gtx=[];gch={};grem=[];document.body.classList.remove('in-app');$('app').hidden=true;$('auth').hidden=false;go('login')};
 if(sb)sb.auth.getSession().then(function(r){if(r.data.session)showApp()});
 go('login');
 </script>
