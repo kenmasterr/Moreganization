@@ -368,13 +368,10 @@ $('v-signup').addEventListener('submit',async function(e){e.preventDefault();var
 
 $('v-forgot').addEventListener('submit',async function(e){e.preventDefault();var f=e.currentTarget,u=$('f-user').value.trim(),a1=$('f-q1').value.trim(),a2=$('f-q2').value===OUTRO?cap($('f-other').value):$('f-q2').value,np=$('f-new').value;
  if(!u||!a1||!a2)return say('f-msg','Preencha o usuário e responda as duas perguntas.');if(np.length<8)return say('f-msg','A nova senha precisa ter no mínimo 8 caracteres.');
- if(!sb)return say('f-msg',NOSB);busy(f,true);  var r,j={};
-  try{r=await fetch(SUPABASE_URL+'/functions/v1/recover-password',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({username:u,a1:a1,a2:a2,newPassword:np})})}
-  catch(x){console.error(x);busy(f,false);return say('f-msg','Não consegui falar com o servidor de recuperação. A função "recover-password" foi publicada no Supabase (com a opção de verificar JWT desligada)?')}
-  try{j=await r.json()}catch(x){}
-  busy(f,false);
-  if(r.ok){say('f-msg','Senha redefinida! Feche esta tela e entre com a nova senha.',true);$('f-q1').value='';$('f-new').value=''}
-  else say('f-msg',j.error||j.message||'Erro '+r.status+' ao recuperar a senha.')});
+ if(!sb)return say('f-msg',NOSB);busy(f,true);  var q=await sb.rpc('recover_password',{p_username:u,p_a1:a1,p_a2:a2,p_new:np});busy(f,false);
+  if(q.error){console.error(q.error);return say('f-msg','Erro técnico: '+q.error.message+' — rode o migracao_10_recuperacao.sql no Supabase.')}
+  if(q.data==='ok'){say('f-msg','Senha redefinida! Feche esta tela e entre com a nova senha.',true);$('f-q1').value='';$('f-new').value=''}
+  else say('f-msg',q.data==='locked'?'Muitas tentativas. Tente de novo em 15 minutos.':q.data==='short'?'A nova senha precisa ter no mínimo 8 caracteres.':'Não foi possível confirmar seus dados. Confira o usuário e as respostas.')});
 
 /* ===== AGENDA ===== */
 var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
