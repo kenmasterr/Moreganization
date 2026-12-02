@@ -354,18 +354,17 @@ async function toEmail(u){var d=await crypto.subtle.digest('SHA-256',new TextEnc
 $('v-login').addEventListener('submit',async function(e){e.preventDefault();var f=e.currentTarget,u=$('l-user').value.trim(),p=$('l-pass').value;
  if(!u||!p)return say('l-msg','Preencha usuário e senha.');if(!sb)return say('l-msg',NOSB);
  busy(f,true);var r=await sb.auth.signInWithPassword({email:await toEmail(u),password:p});busy(f,false);
- if(r.error)return say('l-msg','Usuário ou senha incorretos.');$('l-pass').value='';showApp()});
+ if(r.error)return say('l-msg','Usuário ou senha incorretos.');$('l-pass').value='';await sb.rpc('ensure_profile',{p_username:u});showApp()});
 
 $('v-signup').addEventListener('submit',async function(e){e.preventDefault();var f=e.currentTarget,u=$('s-user').value.trim(),p=$('s-pass').value;
  if(!u)return say('s-msg','Escolha um usuário.');if(p.length<8)return say('s-msg','A senha precisa ter no mínimo 8 caracteres.');
  if(p!==$('s-pass2').value)return say('s-msg','As senhas não são iguais.');if(!$('s-pron').value)return say('s-msg','Escolha seus pronomes.');
  if(!sb)return say('s-msg',NOSB);busy(f,true);
- var r=await sb.auth.signUp({email:await toEmail(u),password:p});
+ var r=await sb.auth.signUp({email:await toEmail(u),password:p,options:{data:{username:u,pronouns:$('s-pron').value}}});
  if(r.error){busy(f,false);console.error(r.error);return say('s-msg',/registered|exists/i.test(r.error.message)?'Esse usuário já existe.':'Não foi possível criar a conta: '+r.error.message)}
  if(!r.data.session){busy(f,false);return say('s-msg','O Supabase está exigindo confirmação por e-mail. Desative "Confirm email" em Authentication > Providers > Email.')}
- var q=await sb.rpc('create_profile',{p_username:u,p_pronouns:$('s-pron').value});busy(f,false);
- if(q.error){console.error(q.error);await sb.auth.signOut();return say('s-msg','Não foi possível concluir o cadastro: '+q.error.message)}
- $('s-pass').value='';$('s-pass2').value='';showApp()});
+ busy(f,false);
+  $('s-pass').value='';$('s-pass2').value='';showApp()});
 
 $('v-forgot').addEventListener('submit',async function(e){e.preventDefault();var f=e.currentTarget,u=$('f-user').value.trim(),a1=$('f-q1').value.trim(),a2=$('f-q2').value===OUTRO?cap($('f-other').value):$('f-q2').value,np=$('f-new').value;
  if(!u||!a1||!a2)return say('f-msg','Preencha o usuário e responda as duas perguntas.');if(np.length<8)return say('f-msg','A nova senha precisa ter no mínimo 8 caracteres.');
